@@ -195,6 +195,48 @@ services:
       - bigdata-net
     restart: "no"
 
+  # --- Spark Structured Streaming consumer for butterfly-observations ---
+  # Starts after the batch seed so that streamed events can be enriched with the
+  # loaded monthly temperatures. One core and 512 MiB leave the second worker core
+  # free for a forced batch reload while the stream keeps running.
+  spark-streaming:
+    image: clouded-apollo-spark:3.5.3
+    container_name: spark-streaming
+    hostname: spark-streaming
+    depends_on:
+      kafka-init:
+        condition: service_completed_successfully
+      mongodb-seed:
+        condition: service_completed_successfully
+    environment:
+      SPARK_CONF_DIR: /opt/spark/conf
+      PYTHONPATH: /opt/spark/app
+      KAFKA_BROKER: kafka:29092
+      KAFKA_TOPIC: butterfly-observations
+      MONGO_URI: mongodb://mongodb:27017
+      MONGO_DATABASE: bigdata
+    command:
+      - /opt/spark/bin/spark-submit
+      - --master
+      - spark://spark-master:7077
+      - --conf
+      - spark.driver.host=spark-streaming
+      - --conf
+      - spark.cores.max=1
+      - --conf
+      - spark.executor.memory=512m
+      - --conf
+      - spark.executorEnv.PYTHONPATH=/opt/spark/app
+      - /opt/spark/app/src/streaming/stream_processor.py
+    volumes:
+      - ./data:/opt/spark/app/data
+      - ./src:/opt/spark/app/src
+      - ./config:/opt/spark/app/config
+      - ./config/spark-defaults.conf:/opt/spark/conf/spark-defaults.conf:ro
+    networks:
+      - bigdata-net
+    restart: unless-stopped
+
   # --- Streamlit Dashboard ---
   streamlit:
     build:
