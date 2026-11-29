@@ -2,6 +2,9 @@
 #   docker compose -f docker-compose.test.yml run --rm tests
 # Start only MongoDB for tests run from a local virtual environment:
 #   docker compose -f docker-compose.test.yml up -d mongodb-test
+# A separate project name keeps these containers out of the main "bigdata" project.
+name: bigdata-test
+
 services:
   mongodb-test:
     image: mongo:7.0
