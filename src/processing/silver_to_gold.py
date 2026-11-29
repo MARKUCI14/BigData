@@ -6,7 +6,7 @@ import argparse
 import logging
 from pathlib import Path
 
-from pyspark.sql import SparkSession, functions as F
+from pyspark.sql import DataFrame, SparkSession, Window, functions as F
 
 
 LOGGER = logging.getLogger(__name__)
@@ -25,8 +25,8 @@ def parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
-def build_gold_dataset(observations, temperatures):
-    """Aggregate observation counts and left-join them to all temperature months."""
+def build_gold_dataset(observations: DataFrame, temperatures: DataFrame) -> DataFrame:
+    """Aggregate observation counts, left-join them to all temperature months, and derive anomalies."""
     observation_columns = {"county", "year", "month"}
     temperature_columns = {"county", "year", "month", "avg_temperature"}
     missing_observation_columns = observation_columns - set(observations.columns)
@@ -57,6 +57,13 @@ def build_gold_dataset(observations, temperatures):
         F.coalesce(F.col("observations.observation_count"), F.lit(0)).cast("int").alias("observation_count"),
         F.col("temperature.avg_temperature").cast("double").alias("avg_temperature"),
     )
+    # Deviation from the county's mean for the same calendar month over all available years.
+    # It removes the shared seasonal cycle of temperature and butterfly flight periods.
+    climatology = Window.partitionBy("county", "month")
+    result = result.withColumn(
+        "temperature_anomaly",
+        F.col("avg_temperature") - F.avg("avg_temperature").over(climatology),
+    )
     result = result.withColumn("has_observations", F.col("observation_count") > 0)
     result = result.withColumn(
         "temperature_category",
@@ -72,6 +79,7 @@ def build_gold_dataset(observations, temperatures):
         "month",
         "observation_count",
         "avg_temperature",
+        "temperature_anomaly",
         "has_observations",
         "temperature_category",
     )

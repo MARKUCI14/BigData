@@ -77,6 +77,7 @@ Written to `data/gold/monthly_county_stats/`, partitioned by `year`. Grain: one 
 | `month` | integer | Calendar month, 1–12. |
 | `observation_count` | integer | Number of Silver observations for the county and month; zero means no matching source record. |
 | `avg_temperature` | double or null | County's monthly mean temperature in °C. Missing values remain null. |
+| `temperature_anomaly` | double or null | `avg_temperature` minus the mean of the same county and calendar month over all years in this table (°C). Positive means warmer than usual for that month; null when the temperature is missing. |
 | `has_observations` | boolean | True when `observation_count` is greater than zero. |
 | `temperature_category` | string or null | `Cold` (<5 °C), `Mild` (<15 °C), `Warm` (≤25 °C), or `Hot` (>25 °C); null if temperature is missing. |
 
@@ -88,8 +89,10 @@ Written to `data/gold/monthly_county_stats/`, partitioned by `year`. Grain: one 
 | --- | --- | --- |
 | `group_type` | string | `county`, `year`, or `overall`. |
 | `group_value` | string | County name, year text, or `all`. |
-| `pearson_r` | double or null | Pearson correlation between temperature and observation count. |
-| `p_value` | double or null | Two-sided p-value; null for undefined or fewer than three paired records. |
+| `pearson_r` | double or null | Pearson correlation between monthly mean temperature and observation count. Dominated by the seasonal cycle shared with the flight period. |
+| `p_value` | double or null | Two-sided p-value for `pearson_r`; null for undefined or fewer than three paired records. |
+| `anomaly_pearson_r` | double or null | Pearson correlation between `temperature_anomaly` and observation count: whether warmer than usual months have more records. |
+| `anomaly_p_value` | double or null | Two-sided p-value for `anomaly_pearson_r`, with the same null rules. |
 | `sample_size` | integer | Number of non-null county-month pairs in the group. |
 | `small_sample` | boolean | True when sample size is below the configured threshold of 10. |
 
