@@ -1,3 +1,7 @@
+# Test infrastructure. Run the complete suite, including MongoDB integration tests:
+#   docker compose -f docker-compose.test.yml run --rm tests
+# Start only MongoDB for tests run from a local virtual environment:
+#   docker compose -f docker-compose.test.yml up -d mongodb-test
 services:
   mongodb-test:
     image: mongo:7.0
@@ -9,3 +13,18 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
+
+  tests:
+    build:
+      context: .
+      dockerfile: docker/test/Dockerfile
+    image: clouded-apollo-tests:local
+    depends_on:
+      mongodb-test:
+        condition: service_healthy
+    environment:
+      MONGO_TEST_URI: mongodb://mongodb-test:27017
+    volumes:
+      - .:/app
+    profiles:
+      - tests
