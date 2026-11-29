@@ -131,9 +131,16 @@ def parse_and_validate_messages(kafka_batch: DataFrame, aliases: dict[str, str],
         F.col("event.latitude").between(*LATITUDE_RANGE) & F.col("event.longitude").between(*LONGITUDE_RANGE),
         F.lit(False),
     )
+    # from_json returns a struct of nulls, not null, for malformed input in PERMISSIVE mode,
+    # so syntactic validity is checked on the raw value instead.
+    malformed_json = (
+        F.col("raw_value").isNull()
+        | F.get_json_object(F.col("raw_value"), "$").isNull()
+        | F.col("event").isNull()
+    )
     reason = F.concat_ws(
         "; ",
-        F.when(F.col("event").isNull(), F.lit("invalid JSON message")),
+        F.when(malformed_json, F.lit("invalid JSON message")),
         F.when(F.col("event.id").isNull(), F.lit("missing or invalid id")),
         F.when(F.col("event.observed_on").isNull(), F.lit("missing or invalid observed_on date")),
         F.when(F.col("event.latitude").isNull() | F.col("event.longitude").isNull(), F.lit("missing or invalid coordinates")),
