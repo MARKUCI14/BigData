@@ -1,0 +1,74 @@
+"""Tests for wide temperature CSV validation and Bronze normalization."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+
+from src.ingestion.ingest_temperatures import ingest_temperatures
+
+
+HEADER = ",County,X2020.01,X2020.02,X2020.03\n"
+
+
+def _csv(tmp_path: Path, content: str) -> Path:
+    path = tmp_path / "temperatures.csv"
+    path.write_text(content, encoding="utf-8")
+    return path
+
+
+def test_wide_layout_is_kept_and_null_like_values_become_null(spark, tmp_path):
+    source = _csv(
+        tmp_path,
+        HEADER
+        + "1,Brașov,-3.5,NA,1.25\n"
+        + "2,Cluj, 0.0 ,nan,\n"
+        + "3,Iași,abc,null,4\n",
+    )
+    destination = tmp_path / "bronze"
+
+    counties, first_month, last_month = ingest_temperatures(spark, source, destination)
+
+    assert (counties, first_month, last_month) == (3, "2020.01", "2020.03")
+    frame = spark.read.parquet(str(destination))
+    assert frame.columns[:4] == ["County", "X2020.01", "X2020.02", "X2020.03"]
+    assert {"ingestion_timestamp", "source_file", "data_source"}.issubset(frame.columns)
+    assert all(dict(frame.dtypes)[f"X2020.0{month}"] == "double" for month in (1, 2, 3))
+    rows = {row["County"]: row for row in frame.collect()}
+    assert (rows["Brașov"]["X2020.01"], rows["Brașov"]["X2020.02"], rows["Brașov"]["X2020.03"]) == (-3.5, None, 1.25)
+    assert (rows["Cluj"]["X2020.01"], rows["Cluj"]["X2020.02"], rows["Cluj"]["X2020.03"]) == (0.0, None, None)
+    # A nonnumeric reading is preserved as null rather than failing the ingestion.
+    assert (rows["Iași"]["X2020.01"], rows["Iași"]["X2020.03"]) == (None, 4.0)
+    assert rows["Iași"]["data_source"] == "copernicus"
+    assert rows["Iași"]["source_file"] == source.name
+
+
+def test_dry_run_does_not_write(spark, tmp_path):
+    source = _csv(tmp_path, HEADER + "1,Alba,1,2,3\n")
+
+    ingest_temperatures(spark, source, tmp_path / "bronze", dry_run=True)
+
+    assert not (tmp_path / "bronze").exists()
+
+
+@pytest.mark.parametrize(
+    ("header", "message"),
+    [
+        ("Index,County,X2020.01\n", "unnamed numeric index"),
+        (",Region,X2020.01\n", "unnamed numeric index"),
+        (",County,X2020.13\n", "Unexpected monthly temperature column format"),
+        (",County,2020-01\n", "Unexpected monthly temperature column format"),
+        (",County\n", "must contain an index, County, and monthly columns"),
+    ],
+)
+def test_unexpected_layout_halts_ingestion(spark, tmp_path, header, message):
+    source = _csv(tmp_path, header + "1,Alba,1\n")
+
+    with pytest.raises(ValueError, match=message):
+        ingest_temperatures(spark, source, tmp_path / "bronze")
+
+
+def test_missing_source_file_is_reported(spark, tmp_path):
+    with pytest.raises(FileNotFoundError):
+        ingest_temperatures(spark, tmp_path / "missing.csv", tmp_path / "bronze")
