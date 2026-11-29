@@ -136,9 +136,16 @@ def parse_and_validate_messages(kafka_batch: DataFrame, aliases: dict[str, str],
         F.col("event.latitude").between(*LATITUDE_RANGE) & F.col("event.longitude").between(*LONGITUDE_RANGE),
         F.lit(False),
     )
-    reason = F.concat_ws(
+    # from_json returns a struct of nulls, not null, for malformed input in PERMISSIVE mode,
+    # so the raw value must be a syntactically valid JSON object.
+    malformed_json = (
+        F.col("raw_value").isNull()
+        | ~F.trim(F.col("raw_value")).startswith("{")
+        | F.get_json_object(F.col("raw_value"), "$").isNull()
+        | F.col("event").isNull()
+    )
+    field_reasons = F.concat_ws(
         "; ",
-        F.when(F.col("event").isNull(), F.lit("invalid JSON message")),
         F.when(F.col("event.id").isNull(), F.lit("missing or invalid id")),
         F.when(F.col("event.observed_on").isNull(), F.lit("missing or invalid observed_on date")),
         F.when(F.col("event.latitude").isNull() | F.col("event.longitude").isNull(), F.lit("missing or invalid coordinates")),
@@ -148,6 +155,8 @@ def parse_and_validate_messages(kafka_batch: DataFrame, aliases: dict[str, str],
         F.when(F.col("event.timestamp").isNull(), F.lit("missing or invalid timestamp")),
         F.when(F.col("event.source").isNull() | (F.trim(F.col("event.source")) == ""), F.lit("missing source")),
     )
+    # Field checks are meaningless for a payload that is not JSON, so report only that.
+    reason = F.when(malformed_json, F.lit("invalid JSON message")).otherwise(field_reasons)
     return decoded.withColumn("invalid_reason", reason).withColumn("coordinates_validated", coordinates_validated)
 
 

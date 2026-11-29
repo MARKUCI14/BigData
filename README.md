@@ -128,14 +128,23 @@ Stop services with `docker compose down`. By default, Kafka and MongoDB use name
 
 ### Run tests
 
-Install the development dependencies and run the unit suite:
+The complete suite, including the MongoDB integration tests, runs in a container with Python 3.11 and Java 17, so no local Spark or Java installation is needed:
+
+```bash
+docker compose -f docker-compose.test.yml run --rm tests
+```
+
+Arguments after `tests` are passed to pytest, for example `docker compose -f docker-compose.test.yml run --rm tests tests/test_stream_processor.py -q`. Rebuild the image with `--build` after changing a requirements file.
+
+To run the tests from a local virtual environment instead, install Java 17 and the development dependencies, start only the test database, and run pytest:
 
 ```bash
 pip install -r requirements-dev.txt
-pytest tests/ -v
+docker compose -f docker-compose.test.yml up -d mongodb-test
+pytest -v
 ```
 
-The end-to-end test uses the checked-in CSV files and requires a local test MongoDB. Start it in another terminal with `docker compose -f docker-compose.test.yml up -d`, then run `pytest tests/test_integration.py -v`. It uses port 27018 and removes its isolated test database when finished.
+Tests marked `integration` (the end-to-end batch test and the real-time aggregation tests) use the MongoDB service on port 27018 and are skipped when it is not running. Each test creates and drops its own database. The same suite runs in GitHub Actions on every push and pull request (`.github/workflows/tests.yml`).
 
 ## Project structure
 

@@ -23,13 +23,29 @@ def test_ingestion_adds_metadata_and_handles_bad_dates_and_empty_counties(spark,
     assert (rows_read, rows_written) == (3, 2)
     frame = spark.read.parquet(str(destination))
     assert {"ingestion_timestamp", "source_file", "data_source", "county", "year"}.issubset(frame.columns)
+    # Bronze keeps source identifiers as read from the CSV; Silver casts them to long.
+    assert dict(frame.dtypes)["id"] == "string"
+    assert dict(frame.dtypes)["observed_on"] == "date"
     by_id = {row.id: row for row in frame.collect()}
-    assert by_id[1].county == "Brasov"
-    assert by_id[1].source_file == source.name
-    assert by_id[1].data_source == "inaturalist"
-    assert by_id[1].ingestion_timestamp is not None
-    assert by_id[3].county == "Unknown"
-    assert by_id[3].year == 2023
+    assert set(by_id) == {"1", "3"}
+    assert by_id["1"].county == "Brasov"
+    assert by_id["1"].source_file == source.name
+    assert by_id["1"].data_source == "inaturalist"
+    assert by_id["1"].ingestion_timestamp is not None
+    assert by_id["3"].county == "Unknown"
+    assert by_id["3"].year == 2023
+
+
+def test_dry_run_validates_without_writing(spark, tmp_path):
+    source = tmp_path / "observations.csv"
+    source.write_text(
+        "id,observed_on,latitude,longitude,place_county_name\n1,2022-05-10,45.2,25.1,Brasov\n",
+        encoding="utf-8",
+    )
+    destination = tmp_path / "bronze"
+
+    assert ingest_observations(spark, source, destination, dry_run=True) == (1, 1)
+    assert not destination.exists()
 
 
 def test_ingestion_rejects_missing_required_columns(spark, tmp_path):
