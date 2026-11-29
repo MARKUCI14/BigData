@@ -6,10 +6,12 @@ This documentation defines the Clouded Apollo analytics platform, explains how i
 
 | Document | What it defines |
 | --- | --- |
+| [Runbook](runbook.md) | Starting, checking, reloading, streaming, testing, resetting, and troubleshooting the local platform |
 | [System architecture](architecture/system-overview.md) | Components, data flows, and the known gap between the target stream and current code |
 | [Data model](data-model.md) | Historical records, Kafka events, analytical outputs, and MongoDB collections |
 | [Architecture diagrams](architecture-diagram.md) | Batch and streaming flow diagrams |
 | [Data dictionary](data-dictionary.md) | Field definitions across Bronze, Silver, and Gold |
+| [MongoDB schema](mongodb-schema.md) | Serving collections, document fields, writers, and indexes |
 | [Presentation notes](presentation-notes.md) | Five-minute outline, demo sequence, and anticipated questions |
 | [Batch pipeline](pipelines/batch-pipeline.md) | Bronze, Silver, and Gold processing for historical data |
 | [Streaming pipeline](pipelines/streaming-pipeline.md) | Kafka producer, Spark consumer, validation, and MongoDB writes |
@@ -28,7 +30,7 @@ This documentation defines the Clouded Apollo analytics platform, explains how i
 - **Implemented** means corresponding code or configuration exists in this repository. It does not mean the component has passed an end-to-end run.
 - **Gap** means the current implementation differs from the target or still needs verification.
 
-The Docker Compose stack and dashboard pages are implemented. A Compose definition documents configuration; it does not by itself establish that all images build or services pass a live end-to-end run. Validate the stack on the target machine before a demonstration. The Kafka stream currently carries butterfly observations; the proposal's weather-event stream remains an architecture gap.
+The Docker Compose stack, batch seed, streaming consumer, and dashboard pages are implemented. The batch pipeline and the Kafka → Spark → MongoDB stream were verified in isolated containers with the project's Spark image; a full `docker compose up` should still be rehearsed on the presentation machine. The Kafka stream currently carries butterfly observations; the proposal's weather-event stream remains an architecture gap.
 
 For project setup, team details, data sources, pipeline stages, and limitations, see the [main README](../README.md). The [architecture diagrams](architecture-diagram.md) and [data dictionary](data-dictionary.md) provide the system flow and processing-layer field definitions.
 

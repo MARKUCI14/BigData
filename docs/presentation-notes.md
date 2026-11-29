@@ -25,7 +25,7 @@
 ## Demo flow
 
 1. From the repository root, run `docker compose up --build -d` and `docker compose ps`. Confirm Kafka, Spark, MongoDB, and Streamlit report healthy/running before starting the demo.
-2. Open the Spark Master UI at `http://localhost:8080` and show completed batch or streaming jobs. If jobs are not present, submit `spark-submit src/processing/run_batch_pipeline.py --stages all` and wait for completion.
+2. Open the Spark Master UI at `http://localhost:8080`: the batch seed appears as a completed application and `Clouded Apollo Kafka stream` as a running one. If MongoDB is empty, run `docker compose run --rm mongodb-seed --force` and wait for completion.
 3. Open `http://localhost:8501` and show the global county and year filters.
 4. Navigate through the dashboard in this order:
    - **Historical Analysis:** yearly/monthly sighting patterns, county comparison, locations, and source records.
@@ -33,7 +33,7 @@
    - **Correlation Analysis:** switch the temperature measure between the seasonally adjusted anomaly and the monthly mean, compare the two coefficients, then show the seasonal overlay and methodology caveats.
    - **Real-Time Monitoring:** stream status, recent event feed, county totals, and map.
 5. Start a finite producer replay in another terminal: `python src/ingestion/observation_producer.py --mode replay --count 10`.
-6. Wait for the Spark streaming consumer to process the events, then show the realtime page refreshing and the MongoDB-backed event/count changes.
+6. Within one 10-second trigger the `spark-streaming` service processes the events (`docker compose logs -f spark-streaming`); show the realtime page refreshing and the county totals changing.
 7. Close with the data and interpretation limitations: the events are observation reports, the stream is not a weather feed, and correlation is not causation.
 
 If the services or Spark job fail to start, switch to the architecture diagram and prepared static data examples rather than implying that a live run succeeded.
