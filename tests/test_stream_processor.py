@@ -68,9 +68,7 @@ def test_each_contract_violation_has_a_specific_reason(spark, message, expected_
 
 
 def test_malformed_json_is_rejected(spark):
-    (reason,) = _reasons(spark, ["{not json"])
-
-    assert "invalid JSON message" in reason.split("; ")
+    assert _reasons(spark, ["{not json", "[1, 2]"]) == ["invalid JSON message", "invalid JSON message"]
 
 
 def test_one_invalid_message_does_not_reject_its_neighbours(spark):
