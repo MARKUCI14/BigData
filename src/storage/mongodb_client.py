@@ -138,10 +138,29 @@ class MongoDBClient:
         return pd.DataFrame(self._retry(aggregate))
 
     def get_available_counties(self) -> list[str]:
+        """Return counties that have observations or monthly temperature statistics."""
         def read():
-            return sorted(value for value in self._database["observations"].distinct("county") if value)
+            counties = set(self._database["observations"].distinct("county"))
+            counties.update(self._database["monthly_statistics"].distinct("county"))
+            return sorted(value for value in counties if value)
 
         return self._retry(read)
+
+    def get_year_range(self) -> tuple[int, int] | None:
+        """Return the first and last year covered by observations or monthly statistics."""
+        def read():
+            years = []
+            for collection in ("observations", "monthly_statistics"):
+                years.extend(self._database[collection].aggregate([
+                    {"$match": {"year": {"$ne": None}}},
+                    {"$group": {"_id": None, "first": {"$min": "$year"}, "last": {"$max": "$year"}}},
+                ]))
+            return years
+
+        bounds = [item for item in self._retry(read) if item.get("first") is not None and item.get("last") is not None]
+        if not bounds:
+            return None
+        return int(min(item["first"] for item in bounds)), int(max(item["last"] for item in bounds))
 
     def get_date_range(self) -> tuple[str, str]:
         def read():

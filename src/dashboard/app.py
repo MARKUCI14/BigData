@@ -61,10 +61,9 @@ with st.sidebar:
     try:
         client = get_mongodb_client()
         counties = client.get_available_counties()
-        minimum, maximum = client.get_date_range()
-        if minimum and maximum:
-            first_year = int(minimum[:4])
-            last_year = int(maximum[:4])
+        year_range = client.get_year_range()
+        if year_range is not None:
+            first_year, last_year = year_range
     except Exception as exc:  # Keep the app usable while MongoDB is starting or empty.
         connection_error = str(exc)
 
@@ -91,7 +90,10 @@ if connection_error:
         f"Connection detail: {connection_error}"
     )
 elif client is not None and not counties:
-    st.info("MongoDB is connected, but no observation data is available yet.")
+    st.info(
+        "MongoDB is connected, but no observation or temperature data is available yet. "
+        "Run the batch pipeline or wait for the mongodb-seed service to finish."
+    )
 elif selected_page == PAGES[0] and client is not None:
     try:
         render_historical_analysis(client, st.session_state["dashboard_filters"])

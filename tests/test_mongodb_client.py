@@ -72,3 +72,20 @@ def test_stream_helpers_filter_to_first_seen_counties_and_timestamp(mongo_client
 
     assert latest["observation_id"].tolist() == [1]
     assert mongo_client.count_stream_observations(since=since) == 1
+
+
+def test_filter_options_cover_temperature_only_counties_and_years(mongo_client):
+    mongo_client._database.monthly_statistics.insert_many([
+        {"county": "Tulcea", "year": 2000, "month": 1, "avg_temperature": 1.0},
+        {"county": "Tulcea", "year": 2026, "month": 9, "avg_temperature": 17.0},
+    ])
+
+    assert mongo_client.get_available_counties() == ["Brașov", "Cluj", "Tulcea"]
+    assert mongo_client.get_year_range() == (2000, 2026)
+
+
+def test_year_range_is_none_for_an_empty_database(monkeypatch):
+    monkeypatch.setattr(mongodb_module, "MongoClient", mongomock.MongoClient)
+    with MongoDBClient("mongodb://localhost", "empty") as client:
+        assert client.get_year_range() is None
+        assert client.get_available_counties() == []
