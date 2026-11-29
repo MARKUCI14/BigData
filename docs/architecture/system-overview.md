@@ -59,11 +59,11 @@ The diagram shows the intended architecture and marks the Kafka topic name curre
 | Bronze | Ingested data kept close to its source representation, with ingestion metadata where appropriate. | Separate observation and temperature outputs are defined by the batch pipeline. |
 | Silver | Validated, cleaned, standardized records ready to join or aggregate. | Observation and temperature transformation stages are implemented. |
 | Gold | Curated analytical outputs such as county/month summaries, correlations, trends, and seasonal patterns. | Output stages are defined in the batch pipeline. |
-| Spark batch | Distributed processing engine for historical cleaning, joins, aggregations, and analytics. | Pipeline stages exist; end-to-end execution remains unverified. |
-| Spark Structured Streaming | Reads Kafka events in micro-batches, validates them, and updates low-latency outputs. | Consumer handles observation events, dead letters, checkpoints, and MongoDB upserts. |
+| Spark batch | Distributed processing engine for historical cleaning, joins, aggregations, and analytics. | All stages run on the standalone cluster image; Compose runs them through the `mongodb-seed` service. |
+| Spark Structured Streaming | Reads Kafka events in micro-batches, validates them, and updates low-latency outputs. | Consumer handles observation events, dead letters, checkpoints, and MongoDB upserts; Compose runs it as the `spark-streaming` service. |
 | MongoDB | Document serving store for recent records and precomputed summaries used by the dashboard. | Initialization and storage modules exist; collection schema is documented in the data model. |
 | Streamlit | User-facing dashboard for historical and near-real-time results. | Historical, temperature, correlation, and realtime pages are implemented. |
-| Docker Compose | Local orchestration for infrastructure and application services. | Service configuration exists; a successful full-stack run still needs validation on the target machine. |
+| Docker Compose | Local orchestration for infrastructure and application services. | Services start in dependency order, seed MongoDB, and run the stream consumer; see the [runbook](../runbook.md). |
 
 ## Data flow definitions
 

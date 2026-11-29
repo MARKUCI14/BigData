@@ -13,5 +13,5 @@ Use PySpark for historical ingestion, cleaning, standardization, county/month ag
 
 ## Consequences
 
-One technology family covers both processing modes, which simplifies deployment and knowledge transfer. Kafka and MongoDB connector packages must match the Spark, Scala, and Java runtime. A Spark Compose image must be available and consistent for master and worker. The configured image tag currently prevents deployment and must be corrected before the architecture can be verified.
+One technology family covers both processing modes, which simplifies deployment and knowledge transfer. Kafka and MongoDB connector packages must match the Spark, Scala, and Java runtime. Master, worker, batch seed, and streaming services share the `clouded-apollo-spark:3.5.3` image built from `apache/spark:3.5.3-python3`. The streaming job needs `spark-sql-kafka-0-10_2.12:3.5.3` and `mongo-spark-connector_2.12:10.4.0`; connector 10.2.x fails on Spark 3.5.
 
