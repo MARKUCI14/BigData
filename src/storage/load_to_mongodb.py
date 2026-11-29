@@ -43,6 +43,12 @@ def _as_mongo_datetime(value: date | datetime | None) -> datetime | None:
     return datetime.combine(value, datetime_time.min, tzinfo=timezone.utc)
 
 
+def _optional_float(row, field: str) -> float | None:
+    """Read a nullable numeric field that older Gold outputs may not contain."""
+    value = row.asDict().get(field)
+    return float(value) if value is not None else None
+
+
 def _write_batches(collection, operations: Iterable[object], batch_size: int) -> dict[str, int]:
     """Bulk-upsert operations in bounded batches and aggregate MongoDB result counts."""
     inserted = 0
@@ -105,6 +111,7 @@ def _monthly_operations(rows, correlation_by_county: dict[str, float | None], ba
             "month": month,
             "observation_count": int(row["observation_count"] or 0),
             "avg_temperature": float(row["avg_temperature"]) if row["avg_temperature"] is not None else None,
+            "temperature_anomaly": _optional_float(row, "temperature_anomaly"),
             "has_observations": bool(row["has_observations"]),
             "temperature_category": row["temperature_category"],
             "correlation_coefficient": correlation_by_county.get(county),
@@ -125,6 +132,8 @@ def _correlation_operations(rows, batch_loaded_at: datetime):
             "group_value": row["group_value"],
             "pearson_r": float(row["pearson_r"]) if row["pearson_r"] is not None else None,
             "p_value": float(row["p_value"]) if row["p_value"] is not None else None,
+            "anomaly_pearson_r": _optional_float(row, "anomaly_pearson_r"),
+            "anomaly_p_value": _optional_float(row, "anomaly_p_value"),
             "sample_size": int(row["sample_size"]),
             "small_sample": bool(row["small_sample"]),
             "batch_loaded_at": batch_loaded_at,
