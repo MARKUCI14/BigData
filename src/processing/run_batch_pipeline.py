@@ -177,13 +177,35 @@ def _blocked_status(
     return None
 
 
-def _outputs_are_current(stage: PipelineStage, results: dict[str, str], force: bool, dry_run: bool) -> bool:
-    """Tell whether existing outputs can be reused instead of rebuilding the stage."""
+def _build_time(path: Path) -> float:
+    """Return when an output was last completed; Spark marks finished directories with _SUCCESS."""
+    marker = path / "_SUCCESS"
+    return marker.stat().st_mtime if marker.exists() else path.stat().st_mtime
+
+
+def _outputs_are_current(
+    stage: PipelineStage,
+    results: dict[str, str],
+    by_name: dict[str, PipelineStage],
+    force: bool,
+    dry_run: bool,
+) -> bool:
+    """Tell whether existing outputs can be reused instead of rebuilding the stage.
+
+    Outputs are stale when a dependency ran in this invocation or when any dependency
+    output was completed after them, for example by an earlier ``--stages ingest`` run
+    or by a run that failed before this stage wrote its outputs.
+    """
     if force or dry_run or not stage.outputs:
         return False
     if any(results.get(dependency) == "SUCCESS" for dependency in stage.dependencies):
         return False
-    return all(path.exists() for path in stage.outputs)
+    if not all(path.exists() for path in stage.outputs):
+        return False
+    upstream = [path for dependency in stage.dependencies for path in by_name[dependency].outputs if path.exists()]
+    if not upstream:
+        return True
+    return min(_build_time(path) for path in stage.outputs) >= max(_build_time(path) for path in upstream)
 
 
 def _execute_stage(
@@ -198,7 +220,7 @@ def _execute_stage(
     if blocked:
         LOGGER.warning("Skipping stage %s: %s", stage.name, blocked)
         return blocked
-    if _outputs_are_current(stage, results, force, dry_run):
+    if _outputs_are_current(stage, results, by_name, force, dry_run):
         LOGGER.info("Skipping stage %s because outputs already exist", stage.name)
         return "SKIPPED (outputs already exist; use --force to rebuild)"
     try:
