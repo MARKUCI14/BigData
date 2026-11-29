@@ -38,10 +38,14 @@ DEFAULT_TOPIC = "butterfly-observations"
 DEFAULT_MONGO_URI = "mongodb://localhost:27017"
 DEFAULT_DATABASE = "bigdata"
 TRIGGER_INTERVAL = "10 seconds"
+# MongoDB Spark Connector 10.2.x calls RowEncoder.apply, which Spark 3.5 removed; 10.4 supports Spark 3.5.
 SPARK_PACKAGES = (
     "org.apache.spark:spark-sql-kafka-0-10_2.12:3.5.3,"
-    "org.mongodb.spark:mongo-spark-connector_2.12:10.2.1"
+    "org.mongodb.spark:mongo-spark-connector_2.12:10.4.0"
 )
+# Micro-batches hold a handful of events; Spark's default of 200 shuffle partitions
+# turned every batch into hundreds of near-empty tasks.
+DEFAULT_SHUFFLE_PARTITIONS = "8"
 LATITUDE_RANGE = (43.5, 48.5)
 LONGITUDE_RANGE = (20.0, 30.5)
 MESSAGE_SCHEMA = StructType(
@@ -100,6 +104,7 @@ def create_spark_session(app_name: str = "Clouded Apollo Kafka stream") -> Spark
         SparkSession.builder.appName(app_name)
         .config("spark.jars.packages", SPARK_PACKAGES)
         .config("spark.sql.session.timeZone", "UTC")
+        .config("spark.sql.shuffle.partitions", os.getenv("SPARK_SHUFFLE_PARTITIONS", DEFAULT_SHUFFLE_PARTITIONS))
     )
     master = os.getenv("SPARK_MASTER")
     if master:
