@@ -3,8 +3,10 @@ FROM python:3.11-slim
 WORKDIR /app
 ENV PYTHONPATH=/app
 
-COPY requirements.txt /app/requirements.txt
-RUN pip install --no-cache-dir -r /app/requirements.txt
+# The dashboard needs neither PySpark nor the Kafka client, so only its own
+# dependencies are installed.
+COPY requirements-dashboard.txt /tmp/requirements-dashboard.txt
+RUN pip install --no-cache-dir -r /tmp/requirements-dashboard.txt
 
 COPY src/dashboard /app/dashboard
 COPY src/storage /app/storage

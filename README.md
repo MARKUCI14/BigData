@@ -85,7 +85,7 @@ Use the source CSV files in `data/raw/` as inputs. Generated Parquet outputs go 
 | Local services | Docker Compose plugin (version depends on Docker install) | Start the local infrastructure and dashboard |
 | Unit/integration tests | pytest ≥8.0; mongomock ≥4.1 | Verify processing helpers and MongoDB query behavior |
 
-Dependency versions are specified in [requirements.txt](requirements.txt); test-only dependencies are in [requirements-dev.txt](requirements-dev.txt).
+Dependency versions are specified in [requirements.txt](requirements.txt), which includes the dashboard-only set in [requirements-dashboard.txt](requirements-dashboard.txt) used by the Streamlit image; test-only dependencies are in [requirements-dev.txt](requirements-dev.txt).
 
 ## Prerequisites
 
