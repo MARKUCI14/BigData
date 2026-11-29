@@ -2,5 +2,7 @@
 -r requirements-dashboard.txt
 # Must match the Spark version of the cluster image (docker/spark/Dockerfile).
 pyspark==3.5.3
-# 2.0.3 is the first release that imports on Python 3.12 and newer.
-kafka-python>=2.0.3
+# 2.0.3 is the first release that imports on Python 3.12 and newer. 3.x removed
+# kafka.errors.NoBrokersAvailable and the api_version_auto_timeout_ms setting that the
+# producer and the Kafka helper scripts use.
+kafka-python>=2.0.3,<3
