@@ -45,5 +45,5 @@ All seven stages ran successfully on 2026-11-29 on a standalone Spark master and
 
 ## Reusing outputs
 
-Without `--force`, a stage is skipped when its output directories exist, unless one of its dependencies was rebuilt in the same run. Deleting `data/bronze/` and running without `--force` therefore rebuilds Bronze, Silver, and Gold, not only Bronze.
+Without `--force`, a stage is skipped when its outputs exist and are newer than every output of its dependencies (Spark's `_SUCCESS` marker time). Deleting `data/bronze/` and running without `--force` therefore rebuilds Bronze, Silver, and Gold, and a Silver stage that failed after a Bronze rebuild runs again on the next invocation. Changes to the code alone do not mark outputs stale; use `--force` after them.
 
