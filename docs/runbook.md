@@ -89,7 +89,8 @@ This builds a Python 3.11 + Java 17 image, starts a separate MongoDB on port 270
 | Goal | Command |
 | --- | --- |
 | Stop all services and keep data | `docker compose down` |
-| Stop and delete Kafka and MongoDB data | `docker compose down --volumes` |
+| Stop and delete ZooKeeper, Kafka, and MongoDB data | `docker compose down --volumes` |
+| Reset only the Kafka cluster (topic and retained events) | `docker compose down`, `docker volume rm bigdata-zookeeper-data bigdata-zookeeper-log bigdata-kafka-data`, then delete `data/checkpoints/streaming/` |
 | Stop the test database | `docker compose -f docker-compose.test.yml down` |
 | Restart the stream from the newest Kafka offset | Stop `spark-streaming`, delete `data/checkpoints/streaming/`, start it again |
 
@@ -99,6 +100,7 @@ The streaming checkpoint stores the Kafka offsets and the Spark settings of the 
 
 | Symptom | Cause | Action |
 | --- | --- | --- |
+| `kafka` exits with `InconsistentClusterIdException: The Cluster ID ... doesn't match stored clusterId` | ZooKeeper state was lost (before ZooKeeper had volumes, every recreated container got a new cluster ID) while `bigdata-kafka-data` kept the old ID | Reset the Kafka cluster as in [Stop and reset](#6-stop-and-reset). The topic metadata is already gone with the old ZooKeeper state, so the retained events cannot be recovered; MongoDB is not affected. |
 | `spark-streaming` stops with `NoSuchMethodError ... RowEncoder$.apply` | MongoDB Spark connector older than 10.3 on Spark 3.5 | Use `mongo-spark-connector_2.12:10.4.0` as configured in `config/spark-defaults.conf`. |
 | `spark-submit` fails with `FileNotFoundException: /home/spark/.ivy2/...` | The `apache/spark` image has no home directory for the `spark` user | Keep `spark.jars.ivy /tmp/.ivy2` in `config/spark-defaults.conf`. |
 | The producer fails with `ImportError: cannot import name 'NoBrokersAvailable'` | kafka-python 3.x is installed | `pip install "kafka-python>=2.0.3,<3"` (as pinned in `requirements.txt`). |

@@ -8,6 +8,12 @@ services:
       ZOOKEEPER_TICK_TIME: 2000
     ports:
       - "2181:2181"
+    # Kafka stores the cluster ID that ZooKeeper generated in its own volume. Without
+    # persistent ZooKeeper state a recreated container issues a new ID and Kafka
+    # refuses to start with InconsistentClusterIdException.
+    volumes:
+      - zookeeper-data:/var/lib/zookeeper/data
+      - zookeeper-log:/var/lib/zookeeper/log
     networks:
       - bigdata-net
     healthcheck:
@@ -264,6 +270,10 @@ networks:
     name: bigdata-net
 
 volumes:
+  zookeeper-data:
+    name: bigdata-zookeeper-data
+  zookeeper-log:
+    name: bigdata-zookeeper-log
   kafka-data:
     name: bigdata-kafka-data
   mongodb-data:
