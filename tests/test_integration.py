@@ -4,14 +4,12 @@ from __future__ import annotations
 
 import csv
 import json
-import os
 import uuid
 from collections import Counter
 from pathlib import Path
 
 import pytest
 from pymongo import MongoClient
-from pymongo.errors import ServerSelectionTimeoutError
 
 from src.ingestion.ingest_observations import ingest_observations
 from src.ingestion.ingest_temperatures import ingest_temperatures
@@ -26,19 +24,6 @@ ROOT = Path(__file__).resolve().parents[1]
 OBSERVATIONS_CSV = ROOT / "data" / "raw" / "Parnassius_obs_cleaned.csv"
 TEMPERATURES_CSV = ROOT / "data" / "raw" / "Romania_County_Monthly_Temperatures_2000_2026.csv"
 COUNTY_MAPPING = ROOT / "config" / "county_mapping.json"
-
-
-@pytest.fixture
-def mongo_uri():
-    uri = os.getenv("MONGO_TEST_URI", "mongodb://localhost:27018")
-    client = MongoClient(uri, serverSelectionTimeoutMS=2000)
-    try:
-        client.admin.command("ping")
-    except ServerSelectionTimeoutError:
-        client.close()
-        pytest.skip("MongoDB test service is unavailable; start it with docker compose -f docker-compose.test.yml up -d")
-    client.close()
-    return uri
 
 
 def _write_real_data_slices(observations_path: Path, temperatures_path: Path) -> tuple[list[str], int]:
