@@ -10,7 +10,7 @@ RUN apt-get update \
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1
 
-COPY requirements.txt requirements-dev.txt /tmp/requirements/
+COPY requirements*.txt /tmp/requirements/
 RUN pip install --no-cache-dir -r /tmp/requirements/requirements-dev.txt
 
 WORKDIR /app
