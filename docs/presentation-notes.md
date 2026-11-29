@@ -30,7 +30,7 @@
 4. Navigate through the dashboard in this order:
    - **Historical Analysis:** yearly/monthly sighting patterns, county comparison, locations, and source records.
    - **Temperature Analysis:** county/month heatmap, yearly evolution, seasonal range, and selectable county trends.
-   - **Correlation Analysis:** county-month scatter, Pearson summary, seasonal overlay, and methodology caveats.
+   - **Correlation Analysis:** switch the temperature measure between the seasonally adjusted anomaly and the monthly mean, compare the two coefficients, then show the seasonal overlay and methodology caveats.
    - **Real-Time Monitoring:** stream status, recent event feed, county totals, and map.
 5. Start a finite producer replay in another terminal: `python src/ingestion/observation_producer.py --mode replay --count 10`.
 6. Wait for the Spark streaming consumer to process the events, then show the realtime page refreshing and the MongoDB-backed event/count changes.
@@ -51,6 +51,8 @@ Ingestion checks required columns, parses dates, and records source metadata. Si
 ### What do the correlation results mean?
 
 Pearson r describes the direction and strength of a linear association between temperature and observation counts in county-month aggregates. The p-value describes how compatible the observed coefficient is with a zero-correlation model under its assumptions; it does not address observer bias or prove causation. There are only 71 underlying sightings in the supplied snapshot, and county-month rows are repeated aggregates, so both coefficient and p-value need cautious interpretation.
+
+Temperature and sightings share a seasonal cycle: almost all records fall in May and June. The raw coefficient therefore mostly measures that shared season. On the supplied data the overall raw coefficient is r = 0.036 (p ≈ 3.5 × 10⁻⁵, n = 13,482 county-months), but the coefficient against the temperature anomaly is r = −0.001 (p = 0.90). Brașov shows the same pattern (raw r = 0.151, p = 0.007; anomaly r = 0.035, p = 0.54). The data therefore show that sightings follow the season, not that unusually warm months produce more sightings. Rerun the batch pipeline before quoting these values if the source files change.
 
 ### How would the system scale with more data?
 
