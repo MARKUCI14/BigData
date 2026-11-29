@@ -168,7 +168,7 @@ The processing pipeline reads the provided local files. The source records and t
 1. **Ingest to Bronze:** PySpark validates required source columns, adds ingestion metadata, and writes Parquet.
 2. **Bronze to Silver:** parse dates and numeric coordinates, standardize county aliases, flag coordinates outside the broad Romania bounds, remove duplicate observation IDs, and unpivot monthly temperatures.
 3. **Silver to Gold:** count observations by county/year/month, join them to available temperature months, and classify temperature bands.
-4. **Gold analytics:** calculate county, year, and overall Pearson correlations with p-values, yearly trends, and seasonal summaries.
+4. **Gold analytics:** calculate county, year, and overall Pearson correlations with p-values, yearly trends, and seasonal summaries. Each correlation is computed twice: against the monthly mean temperature and against the temperature anomaly (the difference from the county's long-term mean for that calendar month), which removes the seasonal cycle shared by temperature and the flight period.
 5. **MongoDB serving:** upsert observations, monthly statistics, and correlations for dashboard reads.
 6. **Streaming:** replay or synthesize observation events to Kafka; Spark validates and upserts accepted observations and per-county realtime statistics to MongoDB.
 7. **Dashboard:** query MongoDB to show historical observation patterns, temperature summaries, correlations, and a live monitoring view.

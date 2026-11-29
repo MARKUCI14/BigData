@@ -149,7 +149,9 @@ def test_real_data_flows_from_csv_through_mongodb(spark, mongo_uri, tmp_path):
         )
         gold_rows = spark.read.parquet(str(gold_monthly))
         assert gold_summary["county_months"] > 0
-        assert {"observation_count", "avg_temperature", "temperature_category"}.issubset(gold_rows.columns)
+        assert {"observation_count", "avg_temperature", "temperature_anomaly", "temperature_category"}.issubset(
+            gold_rows.columns
+        )
         assert gold_rows.filter("observation_count > 0").count() > 0
 
         run_analytics(
@@ -172,6 +174,8 @@ def test_real_data_flows_from_csv_through_mongodb(spark, mongo_uri, tmp_path):
         assert database.observations.find_one({"source": "batch", "county": {"$in": selected_counties}})
         assert loaded["observations"]["processed"] == silver_observation_summary["output_rows"]
         assert database.monthly_statistics.find_one({"avg_temperature": {"$ne": None}})
+        assert database.monthly_statistics.find_one({"temperature_anomaly": {"$ne": None}})
+        assert database.correlations.find_one({"group_type": "overall", "anomaly_pearson_r": {"$exists": True}})
     finally:
         client.drop_database(database_name)
         client.close()
