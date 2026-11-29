@@ -9,7 +9,7 @@ The team needs a reproducible local environment to demonstrate Kafka, Spark, Mon
 
 ## Decision
 
-Use Docker Compose to define Zookeeper, Kafka, topic initialization, MongoDB, Spark master and worker, a one-off batch seed job, the Spark streaming consumer, and Streamlit on a shared network with persistent Kafka and MongoDB volumes.
+Use Docker Compose to define Zookeeper, Kafka, topic initialization, MongoDB, Spark master and worker, a one-off batch seed job, the Spark streaming consumer, and Streamlit on a shared network with persistent ZooKeeper, Kafka, and MongoDB volumes.
 
 ## Consequences
 
