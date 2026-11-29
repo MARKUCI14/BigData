@@ -49,7 +49,7 @@ Reload everything from the CSV files in `data/raw/`:
 docker compose run --rm mongodb-seed --force
 ```
 
-`--force` rebuilds every Bronze, Silver, and Gold output and reloads MongoDB. Without `--force`, the orchestrator reuses existing outputs but rebuilds any stage whose upstream stage ran in the same invocation. Batch documents that no longer exist in the new outputs are removed; observations that arrived only through the stream (`source: "stream"`) are kept.
+`--force` rebuilds every Bronze, Silver, and Gold output and reloads MongoDB. Without `--force`, the orchestrator reuses existing outputs unless an upstream output is newer, so code changes alone do not trigger a rebuild. Run the forced reload after pulling a change that adds or alters Gold columns, for example the `temperature_anomaly` and `anomaly_*` fields; otherwise the old Gold files are loaded and the new fields stay null. Batch documents that no longer exist in the new outputs are removed; observations that arrived only through the stream (`source: "stream"`) are kept.
 
 The pipeline can also run outside Docker on a machine with Java 17 and the Python dependencies:
 
@@ -104,4 +104,5 @@ The streaming checkpoint stores the Kafka offsets and the Spark settings of the 
 | The producer fails with `ImportError: cannot import name 'NoBrokersAvailable'` | kafka-python 3.x is installed | `pip install "kafka-python>=2.0.3,<3"` (as pinned in `requirements.txt`). |
 | The producer logs `Kafka broker localhost:9092 unavailable` | Kafka is not healthy yet, or the producer runs inside the Compose network | Check `docker compose ps`; inside the network use `--kafka-broker kafka:29092`. |
 | Real-Time Monitoring shows "Streaming pipeline inactive" | No county statistics were updated in the last 5 minutes | Send events (step 4) and check `docker compose logs spark-streaming`. |
+| Correlation Analysis shows no anomaly coefficients, or `gold-analytics` fails with `missing columns: temperature_anomaly` | Gold outputs were written by an older version of the pipeline | `docker compose run --rm mongodb-seed --force` |
 | Dashboard reports that MongoDB has no data | The seed has not finished or failed | `docker compose logs mongodb-seed`, then `docker compose run --rm mongodb-seed --force`. |
