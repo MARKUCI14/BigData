@@ -154,15 +154,84 @@ def build_stages(spark: SparkSession, dry_run: bool) -> list[PipelineStage]:
     ]
 
 
+def _blocked_status(
+    stage: PipelineStage,
+    results: dict[str, str],
+    by_name: dict[str, PipelineStage],
+) -> str | None:
+    """Return a BLOCKED status when a dependency failed or its outputs are unavailable."""
+    failed = [
+        dependency
+        for dependency in stage.dependencies
+        if results.get(dependency, "").startswith(("FAILED", "BLOCKED"))
+    ]
+    if failed:
+        return f"BLOCKED (failed dependencies: {', '.join(failed)})"
+    missing = [
+        dependency
+        for dependency in stage.dependencies
+        if dependency not in results and not all(path.exists() for path in by_name[dependency].outputs)
+    ]
+    if missing:
+        return f"BLOCKED (missing prerequisites: {', '.join(missing)})"
+    return None
+
+
+def _outputs_are_current(stage: PipelineStage, results: dict[str, str], force: bool, dry_run: bool) -> bool:
+    """Tell whether existing outputs can be reused instead of rebuilding the stage."""
+    if force or dry_run or not stage.outputs:
+        return False
+    if any(results.get(dependency) == "SUCCESS" for dependency in stage.dependencies):
+        return False
+    return all(path.exists() for path in stage.outputs)
+
+
+def _execute_stage(
+    stage: PipelineStage,
+    results: dict[str, str],
+    by_name: dict[str, PipelineStage],
+    force: bool,
+    dry_run: bool,
+) -> str:
+    """Run one stage, or explain why it was blocked or skipped, and return its status."""
+    blocked = _blocked_status(stage, results, by_name)
+    if blocked:
+        LOGGER.warning("Skipping stage %s: %s", stage.name, blocked)
+        return blocked
+    if _outputs_are_current(stage, results, force, dry_run):
+        LOGGER.info("Skipping stage %s because outputs already exist", stage.name)
+        return "SKIPPED (outputs already exist; use --force to rebuild)"
+    try:
+        stage.action()
+    except OptionalStageSkipped as error:
+        LOGGER.warning("Stage %s skipped: %s", stage.name, error)
+        return f"SKIPPED (optional stage: {error})"
+    except Exception:
+        LOGGER.exception("Stage %s failed", stage.name)
+        return "FAILED"
+    return "SUCCESS"
+
+
+def _is_failure(status: str) -> bool:
+    return status.startswith(("FAILED", "BLOCKED"))
+
+
 def run_pipeline(
     spark: SparkSession,
     stages: str = "all",
     force: bool = False,
     continue_on_error: bool = False,
     dry_run: bool = False,
+    definitions: list[PipelineStage] | None = None,
 ) -> dict[str, str]:
-    """Run selected stages in dependency order and return a status per stage."""
-    definitions = build_stages(spark, dry_run)
+    """Run selected stages in dependency order and return a status per stage.
+
+    A stage whose outputs already exist is skipped unless ``force`` is set or one of
+    its dependencies was rebuilt in this run; otherwise downstream layers would keep
+    serving data derived from the previous upstream version.
+    """
+    if definitions is None:
+        definitions = build_stages(spark, dry_run)
     by_name = {stage.name: stage for stage in definitions}
     selected = [stage for stage in definitions if stages == "all" or stage.group == stages]
     results: dict[str, str] = {}
@@ -171,59 +240,23 @@ def run_pipeline(
     LOGGER.info("Batch pipeline started at %s; stages=%s; force=%s", pipeline_started.isoformat(), stages, force)
 
     for stage in selected:
+        if stop_after_failure:
+            results[stage.name] = "SKIPPED (pipeline stopped after failure)"
+            LOGGER.info("Stage %s not started: pipeline stopped after a failure", stage.name)
+            continue
         started_at = datetime.now(timezone.utc)
         started = time.perf_counter()
         LOGGER.info("Stage %s started at %s", stage.name, started_at.isoformat())
-        try:
-            if stop_after_failure:
-                results[stage.name] = "SKIPPED (pipeline stopped after failure)"
-            else:
-                failed_dependencies = [
-                    dependency
-                    for dependency in stage.dependencies
-                    if results.get(dependency, "").startswith(("FAILED", "BLOCKED"))
-                ]
-                if failed_dependencies:
-                    results[stage.name] = f"BLOCKED (failed dependencies: {', '.join(failed_dependencies)})"
-                    LOGGER.warning("Skipping stage %s because dependencies failed: %s", stage.name, failed_dependencies)
-                    if not continue_on_error:
-                        stop_after_failure = True
-                else:
-                    missing_dependencies = [
-                        dependency
-                        for dependency in stage.dependencies
-                        if dependency not in results
-                        and not all(path.exists() for path in by_name[dependency].outputs)
-                    ]
-                    if missing_dependencies:
-                        results[stage.name] = f"BLOCKED (missing prerequisites: {', '.join(missing_dependencies)})"
-                        LOGGER.warning("Skipping stage %s because prerequisite outputs are missing", stage.name)
-                        if not continue_on_error:
-                            stop_after_failure = True
-                    elif stage.outputs and not force and not dry_run and all(path.exists() for path in stage.outputs):
-                        results[stage.name] = "SKIPPED (outputs already exist; use --force to rebuild)"
-                        LOGGER.info("Skipping stage %s because outputs already exist", stage.name)
-                    else:
-                        stage.action()
-                        results[stage.name] = "SUCCESS"
-        except OptionalStageSkipped as error:
-            results[stage.name] = f"SKIPPED (optional stage: {error})"
-            LOGGER.warning("Stage %s skipped: %s", stage.name, error)
-        except Exception:
-            results[stage.name] = "FAILED"
-            LOGGER.exception("Stage %s failed", stage.name)
-            if not continue_on_error:
-                stop_after_failure = True
-        finally:
-            duration = time.perf_counter() - started
-            ended_at = datetime.now(timezone.utc)
-            LOGGER.info(
-                "Stage %s ended at %s; duration=%.2fs; status=%s",
-                stage.name,
-                ended_at.isoformat(),
-                duration,
-                results[stage.name],
-            )
+        results[stage.name] = _execute_stage(stage, results, by_name, force, dry_run)
+        LOGGER.info(
+            "Stage %s ended at %s; duration=%.2fs; status=%s",
+            stage.name,
+            datetime.now(timezone.utc).isoformat(),
+            time.perf_counter() - started,
+            results[stage.name],
+        )
+        if _is_failure(results[stage.name]) and not continue_on_error:
+            stop_after_failure = True
 
     pipeline_ended = datetime.now(timezone.utc)
     LOGGER.info("Batch pipeline ended at %s", pipeline_ended.isoformat())
@@ -231,7 +264,7 @@ def run_pipeline(
     for stage in selected:
         LOGGER.info("  %-26s %s", stage.name, results[stage.name])
     LOGGER.info("Pipeline duration: %.2fs", (pipeline_ended - pipeline_started).total_seconds())
-    if any(status.startswith(("FAILED", "BLOCKED")) for status in results.values()):
+    if any(_is_failure(status) for status in results.values()):
         LOGGER.error("Batch pipeline finished with failures")
     else:
         LOGGER.info("Batch pipeline finished successfully")
