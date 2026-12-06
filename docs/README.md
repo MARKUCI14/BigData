@@ -14,6 +14,7 @@ This documentation defines the Clouded Apollo analytics platform, explains how i
 | [Batch pipeline](pipelines/batch-pipeline.md) | Bronze, Silver, and Gold processing for historical data |
 | [Streaming pipeline](pipelines/streaming-pipeline.md) | Kafka producer, Spark consumer, validation, and MongoDB writes |
 | [Architecture decisions](architecture/) | Reasons for the selected storage, processing, event, serving, and deployment patterns |
+| [Docker Compose setup](dev-guide/setup.md) | Services, ports, startup, reset, and troubleshooting for the local stack |
 | [Development process](dev-guide/development-process.md) | Issue-to-PR steps, branch workflow, validation, and release process |
 | [Commit message template](templates/commit-message.txt) | Optional Git commit template |
 | [GitHub pull request template](../.github/PULL_REQUEST_TEMPLATE.md) | Automatically suggested PR description |
