@@ -102,6 +102,6 @@ When a milestone is ready, open a PR from `develop` into `main`. Review the mile
 ## Current project checks and limits
 
 - The Spark master and worker are configured from the Apache-published `apache/spark:3.5.3-python3` image. Rebuild with `docker compose up --build` and confirm the services start before reporting Docker-based acceptance checks as passed.
-- Compose configures infrastructure but does not submit the batch or streaming Spark jobs automatically. Consult [batch pipeline](../pipelines/batch-pipeline.md) and [streaming pipeline](../pipelines/streaming-pipeline.md) for execution steps.
+- Compose runs the batch pipeline once through the `mongodb-seed` job when the MongoDB batch collections are empty, but does not submit the streaming Spark job automatically. See the [Docker setup guide](setup.md). Consult [batch pipeline](../pipelines/batch-pipeline.md) and [streaming pipeline](../pipelines/streaming-pipeline.md) for execution steps.
 - The proposal's live source is weather data, while the current Kafka code streams butterfly observations. PRs touching streaming should state which contract they implement and whether they close this architecture gap.
 
