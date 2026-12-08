@@ -31,7 +31,7 @@ spark-submit \
 
 ### Batch Processing (from Docker)
 ```bash
-docker exec spark-master spark-submit \
+docker exec spark-master /opt/spark/bin/spark-submit \
   --master spark://spark-master:7077 \
   --packages org.apache.spark:spark-sql-kafka-0-10_2.12:3.5.3,org.mongodb.spark:mongo-spark-connector_2.12:10.2.1 \
   /opt/spark/app/src/processing/run_batch_pipeline.py --stages all
