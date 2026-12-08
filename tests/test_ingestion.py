@@ -24,12 +24,12 @@ def test_ingestion_adds_metadata_and_handles_bad_dates_and_empty_counties(spark,
     frame = spark.read.parquet(str(destination))
     assert {"ingestion_timestamp", "source_file", "data_source", "county", "year"}.issubset(frame.columns)
     by_id = {row.id: row for row in frame.collect()}
-    assert by_id[1].county == "Brasov"
-    assert by_id[1].source_file == source.name
-    assert by_id[1].data_source == "inaturalist"
-    assert by_id[1].ingestion_timestamp is not None
-    assert by_id[3].county == "Unknown"
-    assert by_id[3].year == 2023
+    assert by_id["1"].county == "Brasov"
+    assert by_id["1"].source_file == source.name
+    assert by_id["1"].data_source == "inaturalist"
+    assert by_id["1"].ingestion_timestamp is not None
+    assert by_id["3"].county == "Unknown"
+    assert by_id["3"].year == 2023
 
 
 def test_ingestion_rejects_missing_required_columns(spark, tmp_path):
