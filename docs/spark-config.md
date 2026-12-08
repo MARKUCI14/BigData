@@ -16,7 +16,7 @@ The following Spark packages are required. `config/spark-defaults.conf` sets the
 
 ```
 org.apache.spark:spark-sql-kafka-0-10_2.12:3.5.3
-org.mongodb.spark:mongo-spark-connector_2.12:10.2.1
+org.mongodb.spark:mongo-spark-connector_2.12:10.4.0
 ```
 
 ## spark-submit Examples
@@ -25,7 +25,7 @@ org.mongodb.spark:mongo-spark-connector_2.12:10.2.1
 ```bash
 spark-submit \
   --master spark://localhost:7077 \
-  --packages org.apache.spark:spark-sql-kafka-0-10_2.12:3.5.3,org.mongodb.spark:mongo-spark-connector_2.12:10.2.1 \
+  --packages org.apache.spark:spark-sql-kafka-0-10_2.12:3.5.3,org.mongodb.spark:mongo-spark-connector_2.12:10.4.0 \
   src/processing/run_batch_pipeline.py --stages all
 ```
 
@@ -33,7 +33,7 @@ spark-submit \
 ```bash
 docker exec spark-master /opt/spark/bin/spark-submit \
   --master spark://spark-master:7077 \
-  --packages org.apache.spark:spark-sql-kafka-0-10_2.12:3.5.3,org.mongodb.spark:mongo-spark-connector_2.12:10.2.1 \
+  --packages org.apache.spark:spark-sql-kafka-0-10_2.12:3.5.3,org.mongodb.spark:mongo-spark-connector_2.12:10.4.0 \
   /opt/spark/app/src/processing/run_batch_pipeline.py --stages all
 ```
 
@@ -41,7 +41,7 @@ docker exec spark-master /opt/spark/bin/spark-submit \
 ```bash
 spark-submit \
   --master spark://localhost:7077 \
-  --packages org.apache.spark:spark-sql-kafka-0-10_2.12:3.5.3,org.mongodb.spark:mongo-spark-connector_2.12:10.2.1 \
+  --packages org.apache.spark:spark-sql-kafka-0-10_2.12:3.5.3,org.mongodb.spark:mongo-spark-connector_2.12:10.4.0 \
   src/streaming/stream_processor.py
 ```
 

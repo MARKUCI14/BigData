@@ -40,7 +40,7 @@ DEFAULT_DATABASE = "bigdata"
 TRIGGER_INTERVAL = "10 seconds"
 SPARK_PACKAGES = (
     "org.apache.spark:spark-sql-kafka-0-10_2.12:3.5.3,"
-    "org.mongodb.spark:mongo-spark-connector_2.12:10.2.1"
+    "org.mongodb.spark:mongo-spark-connector_2.12:10.4.0"
 )
 LATITUDE_RANGE = (43.5, 48.5)
 LONGITUDE_RANGE = (20.0, 30.5)
