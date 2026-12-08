@@ -4,14 +4,12 @@ from __future__ import annotations
 
 import csv
 import json
-import os
 import uuid
 from collections import Counter
 from pathlib import Path
 
 import pytest
 from pymongo import MongoClient
-from pymongo.errors import ServerSelectionTimeoutError
 
 from src.ingestion.ingest_observations import ingest_observations
 from src.ingestion.ingest_temperatures import ingest_temperatures
@@ -26,19 +24,6 @@ ROOT = Path(__file__).resolve().parents[1]
 OBSERVATIONS_CSV = ROOT / "data" / "raw" / "Parnassius_obs_cleaned.csv"
 TEMPERATURES_CSV = ROOT / "data" / "raw" / "Romania_County_Monthly_Temperatures_2000_2026.csv"
 COUNTY_MAPPING = ROOT / "config" / "county_mapping.json"
-
-
-@pytest.fixture
-def mongo_uri():
-    uri = os.getenv("MONGO_TEST_URI", "mongodb://localhost:27018")
-    client = MongoClient(uri, serverSelectionTimeoutMS=2000)
-    try:
-        client.admin.command("ping")
-    except ServerSelectionTimeoutError:
-        client.close()
-        pytest.skip("MongoDB test service is unavailable; start it with docker compose -f docker-compose.test.yml up -d")
-    client.close()
-    return uri
 
 
 def _write_real_data_slices(observations_path: Path, temperatures_path: Path) -> tuple[list[str], int]:
@@ -149,7 +134,9 @@ def test_real_data_flows_from_csv_through_mongodb(spark, mongo_uri, tmp_path):
         )
         gold_rows = spark.read.parquet(str(gold_monthly))
         assert gold_summary["county_months"] > 0
-        assert {"observation_count", "avg_temperature", "temperature_category"}.issubset(gold_rows.columns)
+        assert {"observation_count", "avg_temperature", "temperature_anomaly", "temperature_category"}.issubset(
+            gold_rows.columns
+        )
         assert gold_rows.filter("observation_count > 0").count() > 0
 
         run_analytics(
@@ -172,6 +159,8 @@ def test_real_data_flows_from_csv_through_mongodb(spark, mongo_uri, tmp_path):
         assert database.observations.find_one({"source": "batch", "county": {"$in": selected_counties}})
         assert loaded["observations"]["processed"] == silver_observation_summary["output_rows"]
         assert database.monthly_statistics.find_one({"avg_temperature": {"$ne": None}})
+        assert database.monthly_statistics.find_one({"temperature_anomaly": {"$ne": None}})
+        assert database.correlations.find_one({"group_type": "overall", "anomaly_pearson_r": {"$exists": True}})
     finally:
         client.drop_database(database_name)
         client.close()

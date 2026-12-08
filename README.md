@@ -85,7 +85,7 @@ Use the source CSV files in `data/raw/` as inputs. Generated Parquet outputs go 
 | Local services | Docker Compose plugin (version depends on Docker install) | Start the local infrastructure and dashboard |
 | Unit/integration tests | pytest ≥8.0; mongomock ≥4.1 | Verify processing helpers and MongoDB query behavior |
 
-Dependency versions are specified in [requirements.txt](requirements.txt); test-only dependencies are in [requirements-dev.txt](requirements-dev.txt).
+Dependency versions are specified in [requirements.txt](requirements.txt), which includes the dashboard-only set in [requirements-dashboard.txt](requirements-dashboard.txt) used by the Streamlit image; test-only dependencies are in [requirements-dev.txt](requirements-dev.txt).
 
 ## Prerequisites
 
@@ -106,17 +106,16 @@ pip install -r requirements.txt
 cp .env.example .env
 ```
 
-Start the services and run the historical batch pipeline:
+Start the services:
 
 ```bash
 docker compose up --build -d
 docker compose ps
-spark-submit src/processing/run_batch_pipeline.py --stages all
 ```
 
-The Compose file describes the Kafka, Spark, MongoDB, and Streamlit services. Verify that all images build and services become healthy in your Docker environment before running the pipeline. The dashboard is served at [http://localhost:8501](http://localhost:8501). Spark UI is at [http://localhost:8080](http://localhost:8080), and MongoDB is available at `mongodb://localhost:27017`.
+Compose starts Kafka, Spark, MongoDB, the batch seed job, the Spark streaming consumer, and the dashboard. The dashboard is served at [http://localhost:8501](http://localhost:8501). Spark UI is at [http://localhost:8080](http://localhost:8080), and MongoDB is available at `mongodb://localhost:27017`.
 
-On first startup, Compose waits for MongoDB and Spark, then runs the bundled batch pipeline if the MongoDB `observations`, `monthly_statistics`, or `correlations` collections are empty. The dashboard waits for this seed job to finish. Existing batch data is left in place; to explicitly reload it from the checked-in CSV sources, run `docker compose run --rm mongodb-seed --force`. MongoDB data persists in its named volume across `docker compose down` and normal rebuilds. `docker compose down --volumes` deletes that data, after which the next startup seeds it again.
+On first startup, Compose waits for MongoDB and Spark, then runs the bundled batch pipeline if the MongoDB `observations`, `monthly_statistics`, or `correlations` collections are empty. The dashboard waits for this seed job to finish. Existing batch data is left in place; to explicitly reload it from the checked-in CSV sources, run `docker compose run --rm mongodb-seed --force`. MongoDB data persists in its named volume across `docker compose down` and normal rebuilds. `docker compose down --volumes` deletes that data, after which the next startup seeds it again. The `spark-streaming` service consumes the Kafka topic continuously; the [runbook](docs/runbook.md) covers health checks, reloads, resets, and troubleshooting.
 
 To send a finite replay of source observations to Kafka, run:
 
@@ -124,18 +123,27 @@ To send a finite replay of source observations to Kafka, run:
 python src/ingestion/observation_producer.py --mode replay --count 10
 ```
 
-Service details, reset steps, and troubleshooting are in the [Docker setup guide](docs/dev-guide/setup.md). Stop services with `docker compose down`. By default, Kafka and MongoDB use named volumes; `docker compose down --volumes` also deletes their persisted data.
+Images, ports and platform notes are in the [Docker setup guide](docs/dev-guide/setup.md). Stop services with `docker compose down`. By default, ZooKeeper, Kafka, and MongoDB use named volumes; `docker compose down --volumes` also deletes their persisted data.
 
 ### Run tests
 
-Install the development dependencies and run the unit suite:
+The complete suite, including the MongoDB integration tests, runs in a container with Python 3.11 and Java 17, so no local Spark or Java installation is needed:
+
+```bash
+docker compose -f docker-compose.test.yml run --rm tests
+```
+
+Arguments after `tests` are passed to pytest, for example `docker compose -f docker-compose.test.yml run --rm tests tests/test_stream_processor.py -q`. Rebuild the image with `--build` after changing a requirements file.
+
+To run the tests from a local virtual environment instead, install Java 17 and the development dependencies, start only the test database, and run pytest:
 
 ```bash
 pip install -r requirements-dev.txt
-pytest tests/ -v
+docker compose -f docker-compose.test.yml up -d mongodb-test
+pytest -v
 ```
 
-The end-to-end test uses the checked-in CSV files and requires a local test MongoDB. Start it in another terminal with `docker compose -f docker-compose.test.yml up -d`, then run `pytest tests/test_integration.py -v`. It uses port 27018 and removes its isolated test database when finished.
+Tests marked `integration` (the end-to-end batch test and the real-time aggregation tests) use the MongoDB service on port 27018 and are skipped when it is not running. Each test creates and drops its own database. The same suite runs in GitHub Actions on every push and pull request (`.github/workflows/tests.yml`).
 
 ## Project structure
 
@@ -168,7 +176,7 @@ The processing pipeline reads the provided local files. The source records and t
 1. **Ingest to Bronze:** PySpark validates required source columns, adds ingestion metadata, and writes Parquet.
 2. **Bronze to Silver:** parse dates and numeric coordinates, standardize county aliases, flag coordinates outside the broad Romania bounds, remove duplicate observation IDs, and unpivot monthly temperatures.
 3. **Silver to Gold:** count observations by county/year/month, join them to available temperature months, and classify temperature bands.
-4. **Gold analytics:** calculate county, year, and overall Pearson correlations with p-values, yearly trends, and seasonal summaries.
+4. **Gold analytics:** calculate county, year, and overall Pearson correlations with p-values, yearly trends, and seasonal summaries. Each correlation is computed twice: against the monthly mean temperature and against the temperature anomaly (the difference from the county's long-term mean for that calendar month), which removes the seasonal cycle shared by temperature and the flight period.
 5. **MongoDB serving:** upsert observations, monthly statistics, and correlations for dashboard reads.
 6. **Streaming:** replay or synthesize observation events to Kafka; Spark validates and upserts accepted observations and per-county realtime statistics to MongoDB.
 7. **Dashboard:** query MongoDB to show historical observation patterns, temperature summaries, correlations, and a live monitoring view.
@@ -186,7 +194,7 @@ The dashboard contains Historical Analysis, Temperature Analysis, Correlation An
 - Copernicus monthly county averages and sightings are aggregated at different source grains; correlation is descriptive and does not demonstrate causality.
 - Missing temperature measurements remain null; absence of an observation record does not prove that butterflies were absent.
 - The streaming implementation publishes butterfly observation events, while the original proposal discussed incoming weather events.
-- Docker Compose and the batch and streaming flows were run on macOS (Apple Silicon) only; Windows, Linux, and amd64 hosts are untested; the integration test is opt-in and requires its MongoDB service.
+- The batch pipeline and the streaming path were verified in isolated containers with the project's Spark image; rehearse a full `docker compose up` on the presentation machine, because the first start downloads images and Spark connector packages.
 
 ## References
 

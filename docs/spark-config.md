@@ -3,53 +3,62 @@
 ## Cluster
 
 | Property | Value |
-|----------|-------|
+| --- | --- |
+| Image | `clouded-apollo-spark:3.5.3`, built from `apache/spark:3.5.3-python3` (Python 3.8, Java 11) with `pymongo` |
 | Spark Master | `spark://spark-master:7077` |
 | Spark Master UI | `http://localhost:8080` |
 | Spark Worker UI | `http://localhost:8081` |
 | Worker Memory | 2g |
 | Worker Cores | 2 |
 
-## Required Packages
+Master, worker, `mongodb-seed`, and `spark-streaming` mount `data/`, `src/`, and `config/` under `/opt/spark/app`, so the driver and the executors see the same code and data paths.
 
-The following Spark packages are required. `config/spark-defaults.conf` sets them as `spark.jars.packages` in the Compose Spark containers, so jobs submitted there need no `--packages` flag (the examples below pass it explicitly for submissions that do not use that file). The first submit downloads them and needs internet access.
+## `config/spark-defaults.conf`
 
-```
-org.apache.spark:spark-sql-kafka-0-10_2.12:3.5.3
-org.mongodb.spark:mongo-spark-connector_2.12:10.4.0
-```
+Mounted as `/opt/spark/conf/spark-defaults.conf` in the master, worker, and streaming containers:
 
-## spark-submit Examples
+| Property | Value | Reason |
+| --- | --- | --- |
+| `spark.jars.packages` | `org.apache.spark:spark-sql-kafka-0-10_2.12:3.5.3,org.mongodb.spark:mongo-spark-connector_2.12:10.4.0` | Kafka source and MongoDB sink of the streaming job. Connector 10.2.x calls an encoder API that Spark 3.5 removed. |
+| `spark.jars.ivy` | `/tmp/.ivy2` | The `spark` user of the image has no home directory, so the default Ivy cache path cannot be created. |
 
-### Batch Processing (from host)
+The batch pipeline needs no connector packages: `scripts/seed_mongodb.py` submits it with `spark.jars.packages` cleared and loads MongoDB through `pymongo`. `src/streaming/stream_processor.py` also sets the packages on its session builder, which takes effect when it is started with `python` instead of `spark-submit`.
+
+## Jobs
+
+### Batch pipeline (`mongodb-seed` service)
+
 ```bash
-spark-submit \
-  --master spark://localhost:7077 \
-  --packages org.apache.spark:spark-sql-kafka-0-10_2.12:3.5.3,org.mongodb.spark:mongo-spark-connector_2.12:10.4.0 \
-  src/processing/run_batch_pipeline.py --stages all
-```
-
-### Batch Processing (from Docker)
-```bash
-docker exec spark-master /opt/spark/bin/spark-submit \
+/opt/spark/bin/spark-submit \
   --master spark://spark-master:7077 \
-  --packages org.apache.spark:spark-sql-kafka-0-10_2.12:3.5.3,org.mongodb.spark:mongo-spark-connector_2.12:10.4.0 \
+  --conf spark.jars.packages= \
+  --conf spark.executorEnv.PYTHONPATH=/opt/spark/app \
   /opt/spark/app/src/processing/run_batch_pipeline.py --stages all
 ```
 
-### Streaming Job
+Started automatically when MongoDB has no batch data; rerun it with `docker compose run --rm mongodb-seed --force`.
+
+### Streaming consumer (`spark-streaming` service)
+
 ```bash
-spark-submit \
-  --master spark://localhost:7077 \
-  --packages org.apache.spark:spark-sql-kafka-0-10_2.12:3.5.3,org.mongodb.spark:mongo-spark-connector_2.12:10.4.0 \
-  src/streaming/stream_processor.py
+/opt/spark/bin/spark-submit \
+  --master spark://spark-master:7077 \
+  --conf spark.driver.host=spark-streaming \
+  --conf spark.cores.max=1 \
+  --conf spark.executor.memory=512m \
+  --conf spark.executorEnv.PYTHONPATH=/opt/spark/app \
+  /opt/spark/app/src/streaming/stream_processor.py
 ```
+
+`spark.driver.host` lets the executors on the worker connect back to the driver container. The core and memory caps leave one worker core free for a batch reload while the stream runs. The session sets `spark.sql.shuffle.partitions` to 8 (override with `SPARK_SHUFFLE_PARTITIONS`), because each micro-batch holds only a few events.
 
 ## Data Directories (inside Docker)
 
 | Layer | Path |
-|-------|------|
+| --- | --- |
 | Raw | `/opt/spark/app/data/raw/` |
 | Bronze | `/opt/spark/app/data/bronze/` |
 | Silver | `/opt/spark/app/data/silver/` |
 | Gold | `/opt/spark/app/data/gold/` |
+| Streaming checkpoint | `/opt/spark/app/data/checkpoints/streaming/` |
+| Streaming dead letters | `/opt/spark/app/data/bronze/dead_letters/streaming/` |

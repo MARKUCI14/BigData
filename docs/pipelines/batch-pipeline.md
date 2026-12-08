@@ -41,5 +41,9 @@ The orchestrator supports `all`, `ingest`, `bronze-to-silver`, and `silver-to-go
 
 ## Verification status
 
-The code defines these stages and output paths. A successful end-to-end execution has not yet been established in Docker; see [project documentation status](../README.md).
+All seven stages ran successfully on 2026-11-29 on a standalone Spark master and worker built from `clouded-apollo-spark:3.5.3` (Python 3.8 executors), with the checked-in CSV files and a separate MongoDB. The automated suite runs the same stages on small fixtures (`tests/test_integration.py`).
+
+## Reusing outputs
+
+Without `--force`, a stage is skipped when its outputs exist and are newer than every output of its dependencies (Spark's `_SUCCESS` marker time). Deleting `data/bronze/` and running without `--force` therefore rebuilds Bronze, Silver, and Gold, and a Silver stage that failed after a Bronze rebuild runs again on the next invocation. Changes to the code alone do not mark outputs stale; use `--force` after them.
 

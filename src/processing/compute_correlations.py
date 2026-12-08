@@ -106,49 +106,59 @@ def pearson_p_value(pearson_r: float | None, sample_size: int | None) -> float |
     return _regularized_beta(1.0 - correlation * correlation, degrees_of_freedom / 2.0, 0.5)
 
 
+CORRELATION_COLUMNS = (
+    "group_type",
+    "group_value",
+    "pearson_r",
+    "p_value",
+    "anomaly_pearson_r",
+    "anomaly_p_value",
+    "sample_size",
+    "small_sample",
+)
+
+
+def _correlation_aggregates() -> list:
+    """Pearson r for raw temperature and for its seasonal anomaly, plus the paired sample size."""
+    paired = F.col("avg_temperature").isNotNull() & F.col("observation_count").isNotNull()
+    return [
+        F.corr("avg_temperature", "observation_count").alias("pearson_r"),
+        F.corr("temperature_anomaly", "observation_count").alias("anomaly_pearson_r"),
+        F.count(F.when(paired, F.lit(1))).cast("int").alias("sample_size"),
+    ]
+
+
 def build_correlation_dataset(gold: DataFrame) -> DataFrame:
-    """Compute county, year, and overall Pearson correlations and p-values."""
-    required = {"county", "year", "observation_count", "avg_temperature"}
+    """Compute county, year, and overall Pearson correlations and p-values.
+
+    ``pearson_r`` uses the monthly mean temperature and is dominated by the seasonal
+    cycle that temperature shares with the butterfly flight period. ``anomaly_pearson_r``
+    uses the deviation from the county-month climatology and asks whether warmer than
+    usual months have more records.
+    """
+    required = {"county", "year", "observation_count", "avg_temperature", "temperature_anomaly"}
     missing = required - set(gold.columns)
     if missing:
         raise ValueError(f"Gold data is missing columns: {', '.join(sorted(missing))}")
 
-    pair_count = F.count(
-        F.when(F.col("avg_temperature").isNotNull() & F.col("observation_count").isNotNull(), F.lit(1))
-    ).cast("int")
-    by_county = gold.groupBy("county").agg(
-        F.corr("avg_temperature", "observation_count").alias("pearson_r"),
-        pair_count.alias("sample_size"),
-    ).select(
-        F.lit("county").alias("group_type"),
-        F.col("county").cast("string").alias("group_value"),
-        "pearson_r",
-        "sample_size",
+    metrics = ("pearson_r", "anomaly_pearson_r", "sample_size")
+    by_county = gold.groupBy("county").agg(*_correlation_aggregates()).select(
+        F.lit("county").alias("group_type"), F.col("county").cast("string").alias("group_value"), *metrics
     )
-    by_year = gold.groupBy("year").agg(
-        F.corr("avg_temperature", "observation_count").alias("pearson_r"),
-        pair_count.alias("sample_size"),
-    ).select(
-        F.lit("year").alias("group_type"),
-        F.col("year").cast("string").alias("group_value"),
-        "pearson_r",
-        "sample_size",
+    by_year = gold.groupBy("year").agg(*_correlation_aggregates()).select(
+        F.lit("year").alias("group_type"), F.col("year").cast("string").alias("group_value"), *metrics
     )
-    overall = gold.agg(
-        F.corr("avg_temperature", "observation_count").alias("pearson_r"),
-        pair_count.alias("sample_size"),
-    ).select(
-        F.lit("overall").alias("group_type"),
-        F.lit("all").alias("group_value"),
-        "pearson_r",
-        "sample_size",
+    overall = gold.agg(*_correlation_aggregates()).select(
+        F.lit("overall").alias("group_type"), F.lit("all").alias("group_value"), *metrics
     )
-    correlations = by_county.unionByName(by_year).unionByName(overall)
     p_value_udf = F.udf(pearson_p_value, DoubleType())
     return (
-        correlations.withColumn("p_value", p_value_udf("pearson_r", "sample_size"))
+        by_county.unionByName(by_year)
+        .unionByName(overall)
+        .withColumn("p_value", p_value_udf("pearson_r", "sample_size"))
+        .withColumn("anomaly_p_value", p_value_udf("anomaly_pearson_r", "sample_size"))
         .withColumn("small_sample", F.col("sample_size") < SMALL_SAMPLE_THRESHOLD)
-        .select("group_type", "group_value", "pearson_r", "p_value", "sample_size", "small_sample")
+        .select(*CORRELATION_COLUMNS)
     )
 
 
@@ -207,7 +217,7 @@ def run_analytics(
     session = spark or SparkSession.builder.appName("Gold correlation and trend analytics").getOrCreate()
     try:
         gold = session.read.parquet(str(source))
-        required_columns = {"county", "year", "month", "observation_count", "avg_temperature"}
+        required_columns = {"county", "year", "month", "observation_count", "avg_temperature", "temperature_anomaly"}
         missing_columns = required_columns - set(gold.columns)
         if missing_columns:
             raise ValueError(f"Gold monthly statistics are missing columns: {', '.join(sorted(missing_columns))}")
@@ -221,6 +231,13 @@ def run_analytics(
         ).first()
         trend_years = trends.count()
         seasonal_summary = seasonal.orderBy(F.col("avg_observations").desc(), F.col("month")).first()
+        overall = correlations.filter(F.col("group_type") == "overall").first()
+        LOGGER.info(
+            "Overall correlation with observation counts: raw temperature r=%s; temperature anomaly r=%s; n=%s",
+            overall["pearson_r"] if overall else None,
+            overall["anomaly_pearson_r"] if overall else None,
+            overall["sample_size"] if overall else None,
+        )
         LOGGER.info(
             "Analytics summary: correlation_groups=%d; groups_with_n_lt_%d=%d; yearly_trend_rows=%d; peak_month=%s (mean observations=%.4f)",
             correlation_summary["correlation_groups"] or 0,
@@ -240,6 +257,14 @@ def run_analytics(
                 "generated_at_utc": datetime.now(timezone.utc).isoformat(),
                 "source": str(source),
                 "correlation_method": "Pearson product-moment correlation, two-sided p-value",
+                "anomaly_definition": (
+                    "temperature_anomaly = avg_temperature minus the mean avg_temperature of the same county "
+                    "and calendar month over all years in the Gold monthly statistics"
+                ),
+                "anomaly_correlation_purpose": (
+                    "anomaly_pearson_r removes the seasonal cycle shared by temperature and the butterfly "
+                    "flight period; pearson_r on raw temperature mostly reflects that seasonality"
+                ),
                 "p_value_null_when_sample_size_below": 3,
                 "small_sample_threshold": SMALL_SAMPLE_THRESHOLD,
                 "caveat": OBSERVATION_CAVEAT,
@@ -257,6 +282,8 @@ def run_analytics(
             "small_sample_groups": correlation_summary["small_sample_groups"] or 0,
             "yearly_trend_rows": trend_years,
             "peak_month": seasonal_summary["month"] if seasonal_summary else None,
+            "overall_pearson_r": overall["pearson_r"] if overall else None,
+            "overall_anomaly_pearson_r": overall["anomaly_pearson_r"] if overall else None,
         }
     finally:
         if owns_spark:

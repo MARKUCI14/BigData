@@ -75,33 +75,27 @@ def ingest_temperatures(
     if county_frame.filter(F.col("County").isNull() | (F.col("County") == "")).count():
         LOGGER.warning("Found rows with a missing county name")
 
-    prepared = raw.drop(index_column)
+    # Build every column expression up front and apply them in one select: chaining
+    # hundreds of withColumn calls makes Spark re-analyse a growing plan each time.
     invalid_counts = []
+    normalized_columns = []
     for position, column in enumerate(monthly_columns):
         source_column = _column_ref(column)
         source_value = F.lower(F.trim(source_column))
         missing = source_value.isNull() | source_value.isin(*MISSING_TEMPERATURES)
-        invalid_counts.append(
-            F.sum(F.when(~missing & source_column.cast("double").isNull(), 1).otherwise(0)).alias(f"invalid_{position}")
-        )
+        numeric = source_column.cast("double")
+        invalid_counts.append(F.sum(F.when(~missing & numeric.isNull(), 1).otherwise(0)).alias(f"invalid_{position}"))
+        normalized_columns.append(F.when(missing, F.lit(None).cast("double")).otherwise(numeric).alias(column))
 
-    invalid_row = prepared.agg(*invalid_counts).first()
-    invalid_values = sum(value or 0 for value in invalid_row)
-    for column in monthly_columns:
-        source_column = _column_ref(column)
-        source_value = F.lower(F.trim(source_column))
-        missing = source_value.isNull() | source_value.isin(*MISSING_TEMPERATURES)
-        prepared = prepared.withColumn(
-            column,
-            F.when(missing, F.lit(None).cast("double")).otherwise(source_column.cast("double")),
-        )
-
+    invalid_values = sum(value or 0 for value in raw.agg(*invalid_counts).first())
     if invalid_values:
         LOGGER.warning("Found %d nonnumeric temperature values; preserving them as null", invalid_values)
-    prepared = (
-        prepared.withColumn("ingestion_timestamp", F.current_timestamp())
-        .withColumn("source_file", F.lit(source.name))
-        .withColumn("data_source", F.lit("copernicus"))
+    prepared = raw.select(
+        F.col("County"),
+        *normalized_columns,
+        F.current_timestamp().alias("ingestion_timestamp"),
+        F.lit(source.name).alias("source_file"),
+        F.lit("copernicus").alias("data_source"),
     )
     rows = prepared.count()
     LOGGER.info(

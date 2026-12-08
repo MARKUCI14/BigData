@@ -8,11 +8,17 @@ from pyspark.sql import functions as F
 from src.processing.compute_correlations import build_correlation_dataset, pearson_p_value
 
 
+GOLD_SCHEMA = (
+    "county string, year int, month int, observation_count int, "
+    "avg_temperature double, temperature_anomaly double"
+)
+
+
 def test_pearson_correlation_matches_known_linear_values(spark):
     gold = spark.createDataFrame(
-        [("Brașov", 2020, 1, 1, 5.0), ("Brașov", 2020, 2, 2, 10.0),
-         ("Brașov", 2021, 1, 3, 15.0)],
-        "county string, year int, month int, observation_count int, avg_temperature double",
+        [("Brașov", 2020, 1, 1, 5.0, -1.0), ("Brașov", 2020, 2, 2, 10.0, 0.0),
+         ("Brașov", 2021, 1, 3, 15.0, 1.0)],
+        GOLD_SCHEMA,
     )
 
     result = {
@@ -34,10 +40,39 @@ def test_p_value_is_undefined_for_small_or_missing_samples(correlation, size):
 
 def test_constant_input_yields_undefined_spark_correlation(spark):
     gold = spark.createDataFrame(
-        [("Cluj", 2020, month, 0, float(month)) for month in (1, 2, 3)],
-        "county string, year int, month int, observation_count int, avg_temperature double",
+        [("Cluj", 2020, month, 0, float(month), 0.0) for month in (1, 2, 3)],
+        GOLD_SCHEMA,
     )
     overall = build_correlation_dataset(gold).filter(F.col("group_type") == "overall").first()
 
     assert overall.pearson_r is None
     assert overall.p_value is None
+    assert overall.anomaly_pearson_r is None
+    assert overall.anomaly_p_value is None
+
+
+def test_anomaly_correlation_separates_unusual_warmth_from_seasonality(spark):
+    # Records occur in the warmer-than-usual year of each month, while the raw
+    # temperatures mostly vary by season: x=[5, 6, 20, 21], y=[0, 2, 0, 2].
+    gold = spark.createDataFrame(
+        [("Alba", 2020, 4, 0, 5.0, -0.5), ("Alba", 2021, 4, 2, 6.0, 0.5),
+         ("Alba", 2020, 7, 0, 20.0, -0.5), ("Alba", 2021, 7, 2, 21.0, 0.5)],
+        GOLD_SCHEMA,
+    )
+
+    overall = build_correlation_dataset(gold).filter(F.col("group_type") == "overall").first()
+
+    assert overall.pearson_r == pytest.approx(2 / (226 * 4) ** 0.5)
+    assert overall.anomaly_pearson_r == pytest.approx(1.0)
+    assert overall.anomaly_p_value == pytest.approx(0.0)
+    assert overall.sample_size == 4
+
+
+def test_missing_anomaly_column_is_rejected(spark):
+    gold = spark.createDataFrame(
+        [("Alba", 2020, 4, 0, 5.0)],
+        "county string, year int, month int, observation_count int, avg_temperature double",
+    )
+
+    with pytest.raises(ValueError, match="temperature_anomaly"):
+        build_correlation_dataset(gold)
