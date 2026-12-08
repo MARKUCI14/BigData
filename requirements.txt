@@ -1,5 +1,5 @@
 pyspark==3.5.3
-kafka-python
+kafka-python==2.0.6
 pymongo
 streamlit>=1.37
 plotly
