@@ -186,7 +186,7 @@ The dashboard contains Historical Analysis, Temperature Analysis, Correlation An
 - Copernicus monthly county averages and sightings are aggregated at different source grains; correlation is descriptive and does not demonstrate causality.
 - Missing temperature measurements remain null; absence of an observation record does not prove that butterflies were absent.
 - The streaming implementation publishes butterfly observation events, while the original proposal discussed incoming weather events.
-- Docker Compose and the full batch-to-dashboard flow require validation on the target machine; the integration test is opt-in and requires its MongoDB service.
+- Docker Compose and the batch and streaming flows were run on macOS (Apple Silicon) only; Windows, Linux, and amd64 hosts are untested; the integration test is opt-in and requires its MongoDB service.
 
 ## References
 
