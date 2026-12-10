@@ -22,7 +22,7 @@ This documentation defines the Clouded Apollo analytics platform, explains how i
 | [GitHub pull request template](../.github/PULL_REQUEST_TEMPLATE.md) | Automatically suggested PR description |
 | [GitHub issue templates](../.github/ISSUE_TEMPLATE/) | Feature/task and bug report forms |
 | [Kafka configuration](../config/kafka-config.md) | Topic, message transport, and connection details |
-| [Spark configuration](spark-config.md) | Cluster configuration and connector packages |
+| [Spark configuration](../config/spark-config.md) | Cluster configuration and connector packages |
 | [Git flow](Git-Flow.md) | Branch and integration workflow |
 
 ## Status vocabulary
