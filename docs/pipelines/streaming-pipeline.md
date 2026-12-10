@@ -25,6 +25,18 @@ A payload that is not a JSON object is rejected with the single reason `invalid 
 
 The consumer starts at `latest` in a fresh checkpoint. Changing or deleting checkpoints changes replay behavior and should be treated as an operational decision.
 
+## How the stream supports the weather comparison
+
+The stream carries **butterfly observations only**. It does not carry weather events, and Kafka holds no temperature data. The comparison with temperature happens at the county and calendar-month level:
+
+- **County alignment:** the Kafka key and the event's `county` field use the county name. The stream processor maps it to the canonical name from `config/county_mapping.json`, the same names used for the monthly temperature records.
+- **Time-window alignment:** each accepted event is matched to the `monthly_statistics` document with the same county, year and month, where year and month come from the event's `observed_on` date. That document's `avg_temperature` is stored on the observation as `associated_temperature`, or null when no matching month exists.
+- **Where it shows up:** `associated_temperature` appears on streamed observations in `observations` and in each `recent_observations` entry of `realtime_statistics`, so the Real-Time Monitoring page can show a sighting next to its county-month temperature.
+
+The temperature is a historical monthly mean, not a live measurement. The latest months in the Copernicus file may be missing, in which case the value stays null. This is a comparison against stored monthly temperatures, not a weather stream; the weather-stream gap below is unchanged.
+
+The synthetic mode picks its counties from the distinct county names in the replay CSV, not from an independent list.
+
 ## Required alignment work
 
 The team needs to resolve the mismatch between the weather stream in the proposal and observation stream in the code. To match the proposal, define the weather event fields and units, choose API versus simulation, decide the Kafka topic, implement the producer and consumer transformations, and update MongoDB/dashboard definitions. If the team instead chooses to stream butterfly observations, revise the proposal and architecture diagram so they describe that choice accurately.
