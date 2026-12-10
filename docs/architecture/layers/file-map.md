@@ -13,7 +13,7 @@ This map connects the project's architecture layers to their current repository 
 | Stream processing | `src/streaming/` | Spark Structured Streaming consumer and real-time aggregation. |
 | Serving storage | `src/storage/` | MongoDB connection and load utilities. |
 | Dashboard | `src/dashboard/` | Streamlit application. |
-| Application configuration | `config/` | County mapping and Spark defaults. |
+| Application configuration | `config/` | County mapping, Spark defaults, and the Kafka topic configuration (`kafka-config.md`). |
 | Container definitions | `docker/` | Custom Spark and Streamlit images and MongoDB initialization. |
 | Local orchestration | `docker-compose.yml` | Local Kafka, Spark, MongoDB, and dashboard services. |
 | Utility scripts | `scripts/` | Repository helper scripts. |

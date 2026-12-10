@@ -21,7 +21,7 @@ This documentation defines the Clouded Apollo analytics platform, explains how i
 | [Commit message template](templates/commit-message.txt) | Optional Git commit template |
 | [GitHub pull request template](../.github/PULL_REQUEST_TEMPLATE.md) | Automatically suggested PR description |
 | [GitHub issue templates](../.github/ISSUE_TEMPLATE/) | Feature/task and bug report forms |
-| [Kafka configuration](kafka-config.md) | Topic, message transport, and connection details |
+| [Kafka configuration](../config/kafka-config.md) | Topic, message transport, and connection details |
 | [Spark configuration](spark-config.md) | Cluster configuration and connector packages |
 | [Git flow](Git-Flow.md) | Branch and integration workflow |
 
