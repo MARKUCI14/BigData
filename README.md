@@ -123,7 +123,7 @@ To send a finite replay of source observations to Kafka, run:
 python src/ingestion/observation_producer.py --mode replay --count 10
 ```
 
-Stop services with `docker compose down`. By default, ZooKeeper, Kafka, and MongoDB use named volumes; `docker compose down --volumes` also deletes their persisted data.
+Images, ports and platform notes are in the [Docker setup guide](docs/dev-guide/setup.md). Stop services with `docker compose down`. By default, ZooKeeper, Kafka, and MongoDB use named volumes; `docker compose down --volumes` also deletes their persisted data.
 
 ### Run tests
 

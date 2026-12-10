@@ -13,5 +13,5 @@ Use Docker Compose to define Zookeeper, Kafka, topic initialization, MongoDB, Sp
 
 ## Consequences
 
-One Compose project describes service wiring and host ports. Spark master and worker use the Apache-published `apache/spark:3.5.3-python3` base through the same local image build, with explicit standalone master/worker commands. The batch and streaming jobs were verified with this image on an isolated standalone cluster. The first start needs internet access for images and Spark connector packages, so rehearse it on the presentation machine.
+One Compose project describes service wiring and host ports. Spark master and worker use the Apache-published `apache/spark:3.5.3-python3` base through the same local image build, with explicit standalone master/worker commands. The batch and streaming jobs were verified with this image on an isolated standalone cluster. The first start needs internet access for images and Spark connector packages, so rehearse it on the presentation machine. The images and collections that differ from Issue #2 are listed in the [setup guide](../dev-guide/setup.md).
 
