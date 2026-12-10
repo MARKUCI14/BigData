@@ -125,6 +125,7 @@ services:
       - ./data:/opt/spark/app/data
       - ./src:/opt/spark/app/src
       - ./config:/opt/spark/app/config
+      - ./scripts:/opt/spark/app/scripts:ro
       - ./config/spark-defaults.conf:/opt/spark/conf/spark-defaults.conf:ro
     networks:
       - bigdata-net
@@ -166,6 +167,7 @@ services:
       - ./data:/opt/spark/app/data
       - ./src:/opt/spark/app/src
       - ./config:/opt/spark/app/config
+      - ./scripts:/opt/spark/app/scripts:ro
       - ./config/spark-defaults.conf:/opt/spark/conf/spark-defaults.conf:ro
     networks:
       - bigdata-net
