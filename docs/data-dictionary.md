@@ -60,7 +60,7 @@ Written to `data/silver/temperatures/`, partitioned by `year`. The wide month co
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `county` | string | Canonical county name. |
+| `county` | string | Canonical county name from `config/county_mapping.json`, matched with the same rules as Silver observations (case-insensitive; cedilla ş and ţ read as ș and ț). |
 | `year` | integer | Four-digit calendar year parsed from the source column. |
 | `month` | integer | Calendar month, 1–12. |
 | `avg_temperature` | double | Monthly mean temperature in °C. |
