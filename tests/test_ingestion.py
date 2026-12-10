@@ -54,3 +54,23 @@ def test_ingestion_rejects_missing_required_columns(spark, tmp_path):
 
     with pytest.raises(ValueError, match="missing required columns"):
         ingest_observations(spark, source, tmp_path / "bronze", dry_run=True)
+
+
+def test_rerun_replaces_existing_bronze_output(spark, tmp_path):
+    source = tmp_path / "observations.csv"
+    header = "id,observed_on,latitude,longitude,place_county_name\n"
+    destination = tmp_path / "bronze"
+
+    source.write_text(header + "1,2021-05-10,45.2,25.1,Brasov\n2,2022-06-11,46.0,24.0,Cluj\n", encoding="utf-8")
+    assert ingest_observations(spark, source, destination) == (2, 2)
+    assert {p.name for p in destination.glob("year=*")} == {"year=2021", "year=2022"}
+
+    # A second run on an unchanged file must not duplicate rows.
+    assert ingest_observations(spark, source, destination) == (2, 2)
+    assert spark.read.parquet(str(destination)).count() == 2
+
+    # A run on changed input replaces the earlier output, including its old year partitions.
+    source.write_text(header + "3,2023-07-12,44.0,26.0,Gorj\n", encoding="utf-8")
+    assert ingest_observations(spark, source, destination) == (1, 1)
+    assert {p.name for p in destination.glob("year=*")} == {"year=2023"}
+    assert [row.id for row in spark.read.parquet(str(destination)).collect()] == ["3"]
