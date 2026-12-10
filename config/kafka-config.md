@@ -32,6 +32,8 @@
 }
 ```
 
+The county field is named `county` in events. `place_county_name` is the column name in the source CSV only; the ingestion step renames it.
+
 ## Partitioning Strategy
 
 Messages are keyed by county name to ensure all observations from the same county
