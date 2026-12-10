@@ -22,6 +22,8 @@ All services share the `bigdata-net` network. ZooKeeper, Kafka and MongoDB data 
 
 - **Spark image:** the issue named `bitnami/spark:3.5`. That image could not be pulled, so Spark uses `apache/spark:3.5.3-python3` (plus `pymongo`). See [ADR 005](../architecture/ADR-005-docker-compose-local-runtime.md).
 - **MongoDB collections:** the issue named three. `init-mongo.js` creates four: `observations`, `monthly_statistics`, `correlations` and `realtime_statistics`. See the [data model](../data-model.md).
+- **Architecture overview path:** the issue listed `docs/architecture/overview.md`. The overview is [system-overview.md](../architecture/system-overview.md) in the same folder; no separate `overview.md` is kept.
+- **Extra services:** `kafka-init` (creates the topic, since broker auto-create is off), `mongodb-seed` and `spark-streaming` go beyond the issue's list.
 
 ## Configuration
 
