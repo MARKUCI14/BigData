@@ -1,7 +1,12 @@
 """
 Test Spark Job
 Verifies the Spark cluster can read CSVs and write/read Parquet files.
-Usage: spark-submit scripts/test_spark_job.py
+Usage (inside the spark-master container, see config/spark-config.md):
+    spark-submit --master spark://spark-master:7077 /opt/spark/app/scripts/test_spark_job.py
+
+The master comes from spark-submit, so the printed master shows whether the job really
+ran on the cluster ("spark://...") or locally ("local[*]"). Connector packages are
+configured once in config/spark-defaults.conf and are not needed by this job.
 """
 
 import os
@@ -11,14 +16,7 @@ from pyspark.sql import SparkSession
 
 def main():
     # Create Spark session
-    spark = (
-        SparkSession.builder
-        .appName("TestSparkJob")
-        .config("spark.jars.packages",
-                "org.apache.spark:spark-sql-kafka-0-10_2.12:3.5.3,"
-                "org.mongodb.spark:mongo-spark-connector_2.12:10.4.0")
-        .getOrCreate()
-    )
+    spark = SparkSession.builder.appName("TestSparkJob").getOrCreate()
 
     print("=" * 60)
     print("Spark Session created successfully")
@@ -27,18 +25,17 @@ def main():
     print(f"  Master: {spark.sparkContext.master}")
     print("=" * 60)
 
-    # Determine data path
-    data_dir = os.getenv("DATA_DIR", "data")
-    raw_dir = os.path.join(data_dir, "raw")
+    # One data directory for both reading and writing. Use DATA_DIR if set, otherwise the
+    # directory mounted in the Spark containers, otherwise ./data when run from the repo.
+    # A relative path inside a container would point at the container's own working
+    # directory instead of the mounted data/ folder.
+    default_dir = "/opt/spark/app/data" if os.path.isdir("/opt/spark/app/data") else "data"
+    data_dir = os.getenv("DATA_DIR", default_dir)
+    csv_path = os.path.join(data_dir, "raw", "Parnassius_obs_cleaned.csv")
     test_dir = os.path.join(data_dir, "bronze", "test")
 
     # --- Test 1: Read CSV ---
     print("\n--- Test 1: Read CSV ---")
-    csv_path = os.path.join(raw_dir, "Parnassius_obs_cleaned.csv")
-
-    if not os.path.exists(csv_path):
-        # Try Docker path
-        csv_path = "/opt/spark/app/data/raw/Parnassius_obs_cleaned.csv"
 
     try:
         df = spark.read.csv(csv_path, header=True, inferSchema=True)
