@@ -42,7 +42,7 @@ Written to `data/silver/observations/`, partitioned by `year`.
 | `observed_on` | date | Parsed date of the sighting. |
 | `latitude` | double | Parsed latitude. |
 | `longitude` | double | Parsed longitude. |
-| `county` | string | Trimmed canonical county name from `config/county_mapping.json`. |
+| `county` | string | Trimmed canonical county name from `config/county_mapping.json`. Matching ignores case, and the cedilla letters ş and ţ are read as the comma-below letters ș and ț used by the canonical names. |
 | `year` | integer | Year extracted from `observed_on`; partition key. |
 | `month` | integer | Calendar month, 1–12. |
 | `day` | integer | Day of month, 1–31. |
