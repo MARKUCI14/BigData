@@ -47,6 +47,10 @@ SPARK_PACKAGES = (
 # turned every batch into hundreds of near-empty tasks.
 DEFAULT_SHUFFLE_PARTITIONS = "8"
 LATITUDE_RANGE = (43.5, 48.5)
+# Older Romanian text often uses the cedilla letters (ş, ţ) instead of the comma-below
+# letters (ș, ț) that the canonical county names use. Replace them before any lookup.
+CEDILLA_LETTERS = "şţŞŢ"
+COMMA_BELOW_LETTERS = "șțȘȚ"
 LONGITUDE_RANGE = (20.0, 30.5)
 MESSAGE_SCHEMA = StructType(
     [
@@ -95,7 +99,10 @@ def load_county_mapping(path: Path) -> tuple[dict[str, str], list[str]]:
     canonical = document.get("canonical_counties", [])
     if not aliases or not canonical:
         raise ValueError(f"County mapping file must define county_mapping and canonical_counties: {path}")
-    return {str(alias).strip().casefold(): name for alias, name in aliases.items()}, list(canonical)
+    cedilla_to_comma = str.maketrans(CEDILLA_LETTERS, COMMA_BELOW_LETTERS)
+    return {
+        str(alias).strip().translate(cedilla_to_comma).casefold(): name for alias, name in aliases.items()
+    }, list(canonical)
 
 
 def create_spark_session(app_name: str = "Clouded Apollo Kafka stream") -> SparkSession:
@@ -121,7 +128,7 @@ def parse_and_validate_messages(kafka_batch: DataFrame, aliases: dict[str, str],
         F.col("value").cast("string").alias("raw_value"),
         F.from_json(F.col("value").cast("string"), MESSAGE_SCHEMA).alias("event"),
     )
-    source_county = F.trim(F.col("event.county"))
+    source_county = F.translate(F.trim(F.col("event.county")), CEDILLA_LETTERS, COMMA_BELOW_LETTERS)
     county_map = F.create_map(
         *[value for alias, name in aliases.items() for value in (F.lit(alias), F.lit(name))]
     )
