@@ -20,6 +20,10 @@ MONTH_COLUMN = re.compile(r"^X(?P<year>\d{4})\.(?P<month>\d{2})$")
 MIN_TEMPERATURE = -40.0
 MAX_TEMPERATURE = 50.0
 EXPECTED_COUNTIES = 42
+# Older Romanian text often uses the cedilla letters (ş, ţ) instead of the comma-below
+# letters (ș, ț) that the canonical county names use. Replace them before any lookup.
+CEDILLA_LETTERS = "şţŞŢ"
+COMMA_BELOW_LETTERS = "șțȘȚ"
 
 
 def parse_args() -> argparse.Namespace:
@@ -39,7 +43,10 @@ def load_county_mapping(path: Path) -> tuple[dict[str, str], list[str]]:
     canonical = document.get("canonical_counties", [])
     if not aliases or not canonical:
         raise ValueError(f"County mapping file must define county_mapping and canonical_counties: {path}")
-    return {str(alias).strip().casefold(): name for alias, name in aliases.items()}, list(canonical)
+    cedilla_to_comma = str.maketrans(CEDILLA_LETTERS, COMMA_BELOW_LETTERS)
+    return {
+        str(alias).strip().translate(cedilla_to_comma).casefold(): name for alias, name in aliases.items()
+    }, list(canonical)
 
 
 def find_temperature_columns(columns: list[str]) -> list[tuple[str, int, int]]:
@@ -65,7 +72,7 @@ def find_temperature_columns(columns: list[str]) -> list[tuple[str, int, int]]:
 
 def standardize_county(frame: DataFrame, column_name: str, aliases: dict[str, str]) -> DataFrame:
     """Trim county values and map known aliases to the configured canonical names."""
-    trimmed = F.trim(F.col(column_name).cast("string"))
+    trimmed = F.translate(F.trim(F.col(column_name).cast("string")), CEDILLA_LETTERS, COMMA_BELOW_LETTERS)
     mapping_expression = F.create_map(
         *[value for alias, canonical in aliases.items() for value in (F.lit(alias), F.lit(canonical))]
     )
