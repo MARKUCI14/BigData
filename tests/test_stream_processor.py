@@ -6,7 +6,11 @@ import json
 
 import pytest
 
-from src.streaming.stream_processor import load_or_create_stream_run_id, parse_and_validate_messages
+from src.streaming.stream_processor import (
+    load_county_mapping,
+    load_or_create_stream_run_id,
+    parse_and_validate_messages,
+)
 
 
 ALIASES = {"brasov": "Brașov", "brașov": "Brașov", "cluj": "Cluj"}
@@ -85,3 +89,26 @@ def test_stream_run_id_is_stable_for_a_checkpoint(tmp_path):
 
     assert first == second
     assert len(first) == 32
+
+
+def test_cedilla_county_spellings_are_canonicalized_not_rejected(spark):
+    # ş (U+015F) and ţ (U+0163) are the legacy cedilla forms of ș and ț.
+    values = [_with(county="Braşov"), _with(id=102, county="BRAŞOV"), _with(id=103, county="Brașov")]
+
+    parsed = parse_and_validate_messages(_kafka_batch(spark, values), ALIASES, CANONICAL).orderBy("offset").collect()
+
+    assert [row.invalid_reason for row in parsed] == ["", "", ""]
+    assert {row.county for row in parsed} == {"Brașov"}
+
+
+def test_cedilla_aliases_in_the_mapping_file_are_normalized(tmp_path):
+    mapping = tmp_path / "county_mapping.json"
+    mapping.write_text(json.dumps({
+        "county_mapping": {"Braşov": "Brașov", "Cluj": "Cluj"},
+        "canonical_counties": ["Brașov", "Cluj"],
+    }), encoding="utf-8")
+
+    aliases, canonical = load_county_mapping(mapping)
+
+    assert aliases == {"brașov": "Brașov", "cluj": "Cluj"}
+    assert canonical == ["Brașov", "Cluj"]
