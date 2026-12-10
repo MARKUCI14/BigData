@@ -72,3 +72,19 @@ def test_unexpected_layout_halts_ingestion(spark, tmp_path, header, message):
 def test_missing_source_file_is_reported(spark, tmp_path):
     with pytest.raises(FileNotFoundError):
         ingest_temperatures(spark, tmp_path / "missing.csv", tmp_path / "bronze")
+
+
+def test_rerun_replaces_existing_bronze_output(spark, tmp_path):
+    destination = tmp_path / "bronze"
+
+    source = _csv(tmp_path, HEADER + "1,Alba,1,2,3\n2,Cluj,4,5,6\n")
+    ingest_temperatures(spark, source, destination)
+    # A second run on an unchanged file must not duplicate rows.
+    ingest_temperatures(spark, source, destination)
+    assert spark.read.parquet(str(destination)).count() == 2
+
+    # A run on changed input replaces the earlier output instead of adding to it.
+    source = _csv(tmp_path, HEADER + "1,Gorj,7,8,9\n")
+    ingest_temperatures(spark, source, destination)
+    frame = spark.read.parquet(str(destination))
+    assert [row.County for row in frame.collect()] == ["Gorj"]
