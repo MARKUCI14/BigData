@@ -114,6 +114,7 @@ CORRELATION_COLUMNS = (
     "anomaly_pearson_r",
     "anomaly_p_value",
     "sample_size",
+    "months_with_observations",
     "small_sample",
 )
 
@@ -125,6 +126,9 @@ def _correlation_aggregates() -> list:
         F.corr("avg_temperature", "observation_count").alias("pearson_r"),
         F.corr("temperature_anomaly", "observation_count").alias("anomaly_pearson_r"),
         F.count(F.when(paired, F.lit(1))).cast("int").alias("sample_size"),
+        # sample_size counts county-months, most of which have no sighting. This counts the
+        # county-months that do, which shows how little data a correlation really rests on.
+        F.count(F.when(paired & (F.col("observation_count") > 0), F.lit(1))).cast("int").alias("months_with_observations"),
     ]
 
 
@@ -141,7 +145,7 @@ def build_correlation_dataset(gold: DataFrame) -> DataFrame:
     if missing:
         raise ValueError(f"Gold data is missing columns: {', '.join(sorted(missing))}")
 
-    metrics = ("pearson_r", "anomaly_pearson_r", "sample_size")
+    metrics = ("pearson_r", "anomaly_pearson_r", "sample_size", "months_with_observations")
     by_county = gold.groupBy("county").agg(*_correlation_aggregates()).select(
         F.lit("county").alias("group_type"), F.col("county").cast("string").alias("group_value"), *metrics
     )
@@ -267,6 +271,15 @@ def run_analytics(
                 ),
                 "p_value_null_when_sample_size_below": 3,
                 "small_sample_threshold": SMALL_SAMPLE_THRESHOLD,
+                "small_sample_definition": (
+                    "small_sample is true when sample_size (paired county-months, including months without "
+                    "sightings) is below the threshold; months_with_observations counts the county-months "
+                    "that have at least one sighting and shows how sparse the data behind a correlation is"
+                ),
+                "undefined_correlation": (
+                    "pearson_r and p_value are null when the observation counts in a group are constant, for "
+                    "example a county or year with no sightings"
+                ),
                 "caveat": OBSERVATION_CAVEAT,
             }
             metadata_path.write_text(json.dumps(metadata, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")

@@ -49,6 +49,12 @@ def _optional_float(row, field: str) -> float | None:
     return float(value) if value is not None else None
 
 
+def _optional_int(row, field: str) -> int | None:
+    """Read a nullable integer field that older Gold outputs may not contain."""
+    value = row.asDict().get(field)
+    return int(value) if value is not None else None
+
+
 def _write_batches(collection, operations: Iterable[object], batch_size: int) -> dict[str, int]:
     """Bulk-upsert operations in bounded batches and aggregate MongoDB result counts."""
     inserted = 0
@@ -135,6 +141,7 @@ def _correlation_operations(rows, batch_loaded_at: datetime):
             "anomaly_pearson_r": _optional_float(row, "anomaly_pearson_r"),
             "anomaly_p_value": _optional_float(row, "anomaly_p_value"),
             "sample_size": int(row["sample_size"]),
+            "months_with_observations": _optional_int(row, "months_with_observations"),
             "small_sample": bool(row["small_sample"]),
             "batch_loaded_at": batch_loaded_at,
         }
