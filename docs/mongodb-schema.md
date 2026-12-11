@@ -57,7 +57,8 @@ One document per correlation group, loaded from `data/gold/correlations/`.
 | `pearson_r`, `p_value` | double or null | Correlation of observation counts with the monthly mean temperature, and its two-sided p-value. |
 | `anomaly_pearson_r`, `anomaly_p_value` | double or null | The same against `temperature_anomaly`; removes the shared seasonal cycle. |
 | `sample_size` | int | County-month pairs in the group. |
-| `small_sample` | bool | `sample_size < 10`. |
+| `months_with_observations` | int or null | County-month pairs in the group with at least one sighting. Null when loaded from Gold output that predates the field. |
+| `small_sample` | bool | `sample_size < 10`; counts county-month pairs, not sightings. |
 | `batch_loaded_at` | date | Start time of the batch load. |
 
 | Index | Keys | Options |

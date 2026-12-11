@@ -93,8 +93,9 @@ Written to `data/gold/monthly_county_stats/`, partitioned by `year`. Grain: one 
 | `p_value` | double or null | Two-sided p-value for `pearson_r`; null for undefined or fewer than three paired records. |
 | `anomaly_pearson_r` | double or null | Pearson correlation between `temperature_anomaly` and observation count: whether warmer than usual months have more records. |
 | `anomaly_p_value` | double or null | Two-sided p-value for `anomaly_pearson_r`, with the same null rules. |
-| `sample_size` | integer | Number of non-null county-month pairs in the group. |
-| `small_sample` | boolean | True when sample size is below the configured threshold of 10. |
+| `sample_size` | integer | Number of non-null county-month pairs in the group. Most of these months have no sighting. |
+| `months_with_observations` | integer | Number of those county-month pairs with at least one sighting. It shows how little data a coefficient rests on. |
+| `small_sample` | boolean | True when `sample_size` (county-month pairs, not sightings) is below the configured threshold of 10. See [data notes](data-notes.md). |
 
 ### Yearly trends (`data/gold/trends/`)
 
