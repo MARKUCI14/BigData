@@ -66,7 +66,7 @@ Gold outputs are produced by county/month aggregation and analytics stages. The 
 | average temperature | Monthly county temperature value from the climate source |
 | correlation / trend metrics | Derived statistics with their grouping and period documented alongside the result |
 
-The current Gold join starts with available temperature county-months and fills an absent matching observation group with `observation_count = 0`. This means no record was present in the supplied observation file for that county-month; it does not prove that the species was absent. A missing temperature remains missing and must not be interpreted as zero. Correlation results must record their grouping and sample scope.
+The current Gold join starts with available temperature county-months and fills an absent matching observation group with `observation_count = 0`. This means no record was present in the supplied observation file for that county-month; it does not prove that the species was absent. A missing temperature remains missing and must not be interpreted as zero. `temperature_category` is Cold below 5 °C, Mild from 5 °C up to 15 °C, Warm from 15 °C up to and including 25 °C, and Hot above 25 °C, so exactly 15 °C and exactly 25 °C are Warm. A missing temperature has no category. Observations whose county-month has no temperature row are not in Gold; the Gold job logs how many. Correlation results must record their grouping and sample scope.
 
 ## MongoDB serving collections
 

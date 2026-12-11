@@ -105,7 +105,16 @@ def run_silver_to_gold(
             F.sum(F.when(~F.col("has_observations"), 1).otherwise(0)).alias("without_observations"),
             F.min("avg_temperature").alias("min_temperature"),
             F.max("avg_temperature").alias("max_temperature"),
+            F.sum("observation_count").alias("counted_observations"),
         ).first()
+        # The join starts from temperatures, so an observation whose county-month has no
+        # temperature row never reaches Gold. Report it instead of dropping it silently.
+        excluded_observations = observations.count() - (summary["counted_observations"] or 0)
+        if excluded_observations:
+            LOGGER.warning(
+                "%d Silver observation(s) have no matching temperature county-month and are not in Gold",
+                excluded_observations,
+            )
         LOGGER.info(
             "Gold analytics: county-months=%d; with_observations=%d; without_observations=%d; temperature_range=%s..%s °C",
             summary["county_months"] or 0,
@@ -125,6 +134,7 @@ def run_silver_to_gold(
             "without_observations": summary["without_observations"] or 0,
             "min_temperature": summary["min_temperature"],
             "max_temperature": summary["max_temperature"],
+            "excluded_observations": excluded_observations,
         }
     finally:
         if owns_spark:

@@ -9,7 +9,7 @@ This map connects the project's architecture layers to their current repository 
 | Silver data | `data/silver/` | Validated and standardized Parquet outputs. Generated files are Git-ignored. |
 | Gold data | `data/gold/` | Aggregated analytical Parquet outputs. Generated files are Git-ignored. |
 | Batch and streaming ingestion | `src/ingestion/` | CSV ingestion and Kafka observation producer scripts. |
-| Batch processing | `src/processing/` | Spark jobs for Bronze-to-Silver and Silver-to-Gold transformations and analytics. |
+| Batch processing | `src/processing/` | Spark jobs for Bronze-to-Silver and Silver-to-Gold transformations and analytics. See [batch processing layer](04-batch-processing.md). |
 | Stream processing | `src/streaming/` | Spark Structured Streaming consumer and real-time aggregation. |
 | Serving storage | `src/storage/` | MongoDB connection and load utilities. |
 | Dashboard | `src/dashboard/` | Streamlit application. |
