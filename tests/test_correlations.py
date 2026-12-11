@@ -76,3 +76,51 @@ def test_missing_anomaly_column_is_rejected(spark):
 
     with pytest.raises(ValueError, match="temperature_anomaly"):
         build_correlation_dataset(gold)
+
+
+def test_months_with_observations_counts_only_months_with_sightings(spark):
+    gold = spark.createDataFrame(
+        [("Alba", 2020, 1, 0, 1.0, 0.0), ("Alba", 2020, 2, 3, 2.0, 0.0), ("Alba", 2021, 1, 1, 3.0, 0.0),
+         ("Cluj", 2020, 1, 0, 4.0, 0.0), ("Cluj", 2021, 1, 0, 5.0, 0.0)],
+        GOLD_SCHEMA,
+    )
+
+    result = {(row.group_type, row.group_value): row for row in build_correlation_dataset(gold).collect()}
+
+    assert result[("overall", "all")].sample_size == 5
+    # Only Alba 2020-02 (3 sightings) and Alba 2021-01 (1 sighting) have any.
+    assert result[("overall", "all")].months_with_observations == 2
+    assert result[("county", "Alba")].months_with_observations == 2
+    assert result[("county", "Cluj")].months_with_observations == 0
+    assert result[("year", "2020")].months_with_observations == 1
+    # small_sample still follows sample_size (data points), not the number of sightings.
+    assert result[("county", "Alba")].small_sample is True
+
+
+def test_a_county_without_sightings_has_an_undefined_correlation(spark):
+    gold = spark.createDataFrame(
+        [("Cluj", 2020, month, 0, float(month), 0.0) for month in range(1, 13)],
+        GOLD_SCHEMA,
+    )
+
+    row = build_correlation_dataset(gold).filter(F.col("group_type") == "county").first()
+
+    assert row.sample_size == 12
+    assert row.months_with_observations == 0
+    assert row.pearson_r is None and row.p_value is None
+    assert row.small_sample is False
+
+
+@pytest.mark.parametrize(
+    "xs, ys",
+    [
+        ([1.0, 2.0, 3.0, 4.0, 5.0, 6.0], [2.0, 1.0, 4.0, 3.0, 6.0, 5.0]),
+        ([-3.0, 0.5, 1.5, 7.0, 8.5, 11.0, 12.0, 15.5], [0, 0, 1, 0, 2, 1, 3, 2]),
+        ([5.0, 6.0, 20.0, 21.0, 4.0, 9.0], [0, 2, 0, 2, 1, 1]),
+    ],
+)
+def test_p_value_matches_scipy(xs, ys):
+    scipy_stats = pytest.importorskip("scipy.stats")
+    expected = scipy_stats.pearsonr(xs, ys)
+
+    assert pearson_p_value(expected.statistic, len(xs)) == pytest.approx(expected.pvalue, rel=1e-6)
