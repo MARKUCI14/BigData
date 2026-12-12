@@ -86,4 +86,4 @@ One document per county that has received streamed observations, maintained by t
 
 ## Reload behaviour
 
-The batch loader upserts by the unique keys above and then deletes documents of the same collection that were not written by the current load. In `observations` it only deletes documents whose `source` is not `stream`, so observations that arrived only through Kafka survive a batch reload.
+The batch loader upserts by the unique keys above and then deletes documents of the same collection that were not written by the current load. In `observations` it only deletes documents whose `source` is not `stream`, so observations that arrived only through Kafka survive a batch reload. A reload counts every existing document as updated, because each one is stamped with the new `batch_loaded_at`. See the [serving storage layer](architecture/layers/07-serving-storage.md).
