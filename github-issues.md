@@ -755,7 +755,7 @@ Build the Historical Analysis dashboard page showing butterfly observation patte
 
 #### Acceptance Criteria
 
-- [ ] Create `src/dashboard/pages/historical_analysis.py` with the following visualizations:
+- [x] Create `src/dashboard/pages/historical_analysis.py` with the following visualizations:
   1. **KPI Cards** (top row):
      - Total observations
      - Number of counties with observations
@@ -766,9 +766,9 @@ Build the Historical Analysis dashboard page showing butterfly observation patte
   4. **County-Level Comparison** — Horizontal bar chart ranking counties by total observations
   5. **Observations Map** — Scatter map of Romania showing observation locations (latitude/longitude), colored by county
   6. **Detailed Data Table** — Expandable table showing all individual observations with sorting and filtering
-- [ ] All charts should be interactive (Plotly)
-- [ ] Charts should respond to the global sidebar filters (county selection, year range)
-- [ ] Add explanatory text/captions beneath each chart
+- [x] All charts should be interactive (Plotly)
+- [x] Charts should respond to the global sidebar filters (county selection, year range)
+- [x] Add explanatory text/captions beneath each chart
 
 ---
 
