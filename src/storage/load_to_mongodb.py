@@ -57,7 +57,12 @@ def _optional_int(row, field: str) -> int | None:
 
 
 def _write_batches(collection, operations: Iterable[object], batch_size: int) -> dict[str, int]:
-    """Bulk-upsert operations in bounded batches and aggregate MongoDB result counts."""
+    """Bulk-upsert operations in bounded batches and aggregate MongoDB result counts.
+
+    Every document carries the load's ``batch_loaded_at``, so a document that already
+    exists counts as ``updated`` on every load, even when its other fields are identical.
+    ``processed`` is the number of documents sent, and ``inserted + updated`` equals it.
+    """
     inserted = 0
     updated = 0
     processed = 0
@@ -252,19 +257,22 @@ def run_load(
         )
 
         LOGGER.info(
-            "MongoDB observations: inserted=%d updated=%d stale_removed=%d",
+            "MongoDB observations: processed=%d inserted=%d updated=%d stale_removed=%d",
+            observation_stats["processed"],
             observation_stats["inserted"],
             observation_stats["updated"],
             observation_cleanup.deleted_count if observation_cleanup else 0,
         )
         LOGGER.info(
-            "MongoDB monthly_statistics: inserted=%d updated=%d stale_removed=%d",
+            "MongoDB monthly_statistics: processed=%d inserted=%d updated=%d stale_removed=%d",
+            monthly_stats["processed"],
             monthly_stats["inserted"],
             monthly_stats["updated"],
             monthly_cleanup.deleted_count if monthly_cleanup else 0,
         )
         LOGGER.info(
-            "MongoDB correlations: inserted=%d updated=%d stale_removed=%d",
+            "MongoDB correlations: processed=%d inserted=%d updated=%d stale_removed=%d",
+            correlation_stats["processed"],
             correlation_stats["inserted"],
             correlation_stats["updated"],
             correlation_cleanup.deleted_count if correlation_cleanup else 0,

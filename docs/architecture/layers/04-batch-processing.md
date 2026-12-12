@@ -12,7 +12,7 @@ This page describes the Spark jobs that turn the raw CSV files into the Bronze, 
 | Bronze to Silver (temperatures) | `src/processing/bronze_to_silver_temperatures.py` | Bronze temperatures | `data/silver/temperatures/`, partitioned by `year` (one row per county-month) |
 | Silver to Gold (monthly statistics) | `src/processing/silver_to_gold.py` | Both Silver datasets | `data/gold/monthly_county_stats/`, partitioned by `year` |
 | Gold analytics | `src/processing/compute_correlations.py` | Gold monthly statistics | Correlations, trends and seasonal outputs under `data/gold/` |
-| Gold to serving store | `src/storage/load_to_mongodb.py` | Gold outputs | MongoDB collections |
+| Gold to serving store | `src/storage/load_to_mongodb.py` | Silver observations and Gold outputs | MongoDB collections (see [serving storage](07-serving-storage.md)) |
 
 `src/processing/run_batch_pipeline.py` runs these stages in dependency order.
 

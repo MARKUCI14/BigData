@@ -560,7 +560,7 @@ Implement the final step of the batch pipeline: loading processed Gold-layer dat
 
 #### Acceptance Criteria
 
-- [ ] Create `src/storage/load_to_mongodb.py` that:
+- [x] Create `src/storage/load_to_mongodb.py` that:
   1. Reads the Gold-layer Parquet files:
      - `data/gold/monthly_county_stats/` → `monthly_statistics` collection
      - `data/gold/correlations/` → embedded within `monthly_statistics` or a separate `correlations` collection
@@ -570,8 +570,8 @@ Implement the final step of the batch pipeline: loading processed Gold-layer dat
   5. Logs load statistics:
      - Documents inserted/updated per collection
      - Total load time
-- [ ] Alternatively, implement using the Spark MongoDB connector (`mongo-spark-connector`) for direct Spark → MongoDB writes
-- [ ] Ensure idempotency: re-running should not duplicate records
+- [x] Alternatively, implement using the Spark MongoDB connector (`mongo-spark-connector`) for direct Spark → MongoDB writes (not used; the loader writes with `pymongo`)
+- [x] Ensure idempotency: re-running should not duplicate records
 
 #### Technical Notes
 
