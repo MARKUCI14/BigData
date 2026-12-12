@@ -41,3 +41,17 @@ The page analyses the observations in `observations` for the selected years and 
 - **Detailed table (expander):** ID, date, county, latitude, longitude and source, newest first. Click a column header to sort. A month multiselect and an observation ID search narrow the rows, and the caption states how many of the selected observations are shown.
 
 All figures are reported sightings, not population counts: they depend on where and when people looked.
+
+## Temperature Analysis page
+
+The page analyses the monthly county temperatures in `monthly_statistics` for the selected years and counties. Every chart is a Plotly figure and every title, axis and colour bar names the unit, °C. A row without a temperature is dropped; a missing temperature is never read as 0 °C.
+
+- **Average temperature heatmap:** county × month, the mean over the selected years. Counties run from the warmest to the coldest annual mean, and the chart grows taller with the number of counties.
+- **Temperature evolution:** the yearly mean of each county. With no county selected, the 42 counties are drawn faded behind a bold national mean (the mean of the county yearly means); with counties selected, one line per county.
+- **Monthly temperature pattern:** the mean of each calendar month over the years, with a band from the coolest to the warmest year. The selected counties are averaged first, so the band shows variation from year to year, not differences between counties.
+- **County comparison:** one box per county, built from the county's yearly means, ordered by median. Using yearly means keeps the summer–winter swing, which is the same everywhere, out of the boxes.
+- **Trend by county:** a county multiselect (the sidebar counties, or the three warmest when none are selected; it only changes this chart), with a dashed least-squares line per county and its slope in °C per decade in the caption. The slope describes the selected years only. It is a descriptive figure over a short series, not a climate projection.
+
+**Only complete years are used for yearly figures.** A year counts when every county in the selection has all 12 months. The bundled data ends in September 2026, so 2026 has 9 months; a January–September mean is warmer than a full-year mean and would draw a false rise at the end of the evolution and trend charts. The page leaves such years out of the yearly charts (evolution, comparison, trend) and the captions say which ones (for the bundled data: "2026 (9 of 12 months)"). The heatmap and the monthly pattern average per month, so they use every available month. If the selected range has no complete year, the yearly charts are replaced by a message.
+
+The page code is split into functions that prepare data (`prepare_monthly`, `yearly_means`, `heatmap_matrix`, `seasonal_pattern`, `trend_slope_per_decade`) and functions that build figures, with `render` only drawing them. They are covered by `tests/test_dashboard_temperature.py`.
