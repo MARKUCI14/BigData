@@ -716,25 +716,25 @@ Set up the Streamlit application structure with a multi-page navigation layout m
 
 #### Acceptance Criteria
 
-- [ ] Create `src/dashboard/app.py` as the main Streamlit entry point
-- [ ] Implement a sidebar navigation with four pages:
+- [x] Create `src/dashboard/app.py` as the main Streamlit entry point
+- [x] Implement a sidebar navigation with four pages:
   1. **📊 Historical Analysis** — Observation counts and trends
   2. **🌡️ Temperature Analysis** — Temperature patterns and evolution
   3. **🔗 Correlation Analysis** — Temperature vs. observations
   4. **📡 Real-Time Monitoring** — Live streaming data
-- [ ] Add a project header with:
+- [x] Add a project header with:
   - Project title: "Clouded Apollo (Parnassius mnemosyne) in Romania"
   - Brief description
   - Data source attributions (iNaturalist, Copernicus)
-- [ ] Add global sidebar filters:
+- [x] Add global sidebar filters:
   - County multi-select (populated from MongoDB)
   - Year range slider
-- [ ] Configure Streamlit page settings:
+- [x] Configure Streamlit page settings:
   - `page_title="Clouded Apollo Analytics"`
   - `layout="wide"`
   - `page_icon="🦋"`
-- [ ] Connect to MongoDB using the `MongoDBClient` from Issue #17
-- [ ] Add a footer with team credits
+- [x] Connect to MongoDB using the `MongoDBClient` from Issue #17
+- [x] Add a footer with team credits
 
 #### Technical Notes
 

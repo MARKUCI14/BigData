@@ -147,12 +147,12 @@ def located_observations(frame: pd.DataFrame) -> pd.DataFrame:
     return located.dropna(subset=["latitude", "longitude"])
 
 
-def _empty_message(raw: pd.DataFrame, filters: dict[str, Any], include_stream: bool) -> str:
+def _empty_message(raw: pd.DataFrame, years: tuple[int, int], filters: dict[str, Any], include_stream: bool) -> str:
     """Explain why no observation is left to analyse."""
     if raw.empty:
         return "No observations are available for the selected year range."
-    only_stream = "source" in raw and (raw["source"] == STREAM_SOURCE).all()
-    if only_stream and not include_stream:
+    hidden = prepare_observations(raw, years, filters.get("counties") or (), include_stream=True)
+    if not include_stream and not hidden.empty:
         return ("Only live stream events are available for the selected filters. "
                 "Tick “Include live stream events” to show them.")
     if filters.get("counties"):
@@ -173,7 +173,7 @@ def render(client: Any, filters: dict[str, Any]) -> None:
     raw = client.get_observations(year_range=years)
     observations = prepare_observations(raw, years, filters.get("counties") or (), include_stream)
     if observations.empty:
-        st.info(_empty_message(raw, filters, include_stream))
+        st.info(_empty_message(raw, years, filters, include_stream))
         return
 
     values = summary(observations)
