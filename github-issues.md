@@ -806,7 +806,7 @@ Build the Correlation Analysis page that presents the core research question: th
 
 #### Acceptance Criteria
 
-- [ ] Create `src/dashboard/pages/correlation_analysis.py` with the following visualizations:
+- [x] Create `src/dashboard/pages/correlation_analysis.py` with the following visualizations:
   1. **Scatter Plot: Temperature vs. Observation Count** — Interactive scatter plot with:
      - X-axis: average monthly temperature
      - Y-axis: observation count per county-month
@@ -827,7 +827,7 @@ Build the Correlation Analysis page that presents the core research question: th
      - Observation ≠ population size
      - Observer bias caveat
      - Correlation ≠ causation
-- [ ] Add a statistical interpretation summary with appropriate caveats
+- [x] Add a statistical interpretation summary with appropriate caveats
 
 #### Technical Notes
 
