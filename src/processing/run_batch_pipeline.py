@@ -70,7 +70,7 @@ def parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
-def _load_mongodb_stage(spark: SparkSession) -> object:
+def _load_mongodb_stage(spark: SparkSession, dry_run: bool = False) -> object:
     """Invoke the MongoDB batch loader with the pipeline's shared Spark session."""
     try:
         loader = importlib.import_module("src.storage.load_to_mongodb")
@@ -80,7 +80,7 @@ def _load_mongodb_stage(spark: SparkSession) -> object:
         raise
     entrypoint = getattr(loader, "run_load", None)
     if entrypoint is not None:
-        return entrypoint(spark=spark)
+        return entrypoint(spark=spark, dry_run=dry_run)
     main = getattr(loader, "main", None)
     if main is None:
         raise RuntimeError("MongoDB batch loader must expose run_load() or main()")
@@ -147,7 +147,7 @@ def build_stages(spark: SparkSession, dry_run: bool) -> list[PipelineStage]:
         PipelineStage(
             "gold-to-mongodb",
             "all",
-            lambda: _load_mongodb_stage(spark),
+            lambda: _load_mongodb_stage(spark, dry_run),
             (),
             ("gold-analytics",),
         ),
