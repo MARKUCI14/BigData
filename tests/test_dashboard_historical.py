@@ -240,6 +240,9 @@ def test_each_empty_state_has_its_own_message():
     assert [info.value for info in other_county.info] == [
         "No observations match the selected counties and year range."]
 
+    county_with_only_stream_events = _run(counties=["Brașov"], years=(2022, 2022))
+    assert "Only live stream events" in county_with_only_stream_events.info[0].value
+
     stream_only = _run(_rows().query("source == 'stream'"))
     assert "Only live stream events" in stream_only.info[0].value
     assert not stream_only.metric
