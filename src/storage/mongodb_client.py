@@ -17,14 +17,20 @@ DEFAULT_URI = "mongodb://localhost:27017"
 
 
 class MongoDBClient:
-    """Pooled MongoDB reader with bounded retries for transient connection errors."""
+    """Pooled MongoDB reader with bounded retries for transient connection errors.
+
+    The connection string is the ``connection_string`` argument, else the ``MONGO_URI``
+    environment variable, else ``mongodb://localhost:27017``. Reads share one connection pool
+    of at most 50 connections. A read that fails with a connection error is attempted three
+    times, with 0.2 s and 0.4 s pauses between attempts. Each attempt waits up to 5 s for a
+    server, so an unreachable MongoDB raises after about 16 s.
+    """
 
     def __init__(self, connection_string: str | None = None, database: str = "bigdata"):
         uri = connection_string or os.getenv("MONGO_URI", DEFAULT_URI)
         self._client = MongoClient(
             uri,
             retryReads=True,
-            retryWrites=True,
             serverSelectionTimeoutMS=5000,
             connectTimeoutMS=5000,
             maxPoolSize=50,

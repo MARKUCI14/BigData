@@ -53,3 +53,27 @@ docker exec spark-master /opt/spark/bin/spark-submit \
 ```
 
 Set `MONGO_URI=mongodb://mongodb:27017` for the command with `docker exec -e`; the default points at `localhost`, which is the wrong host inside the container. To load into a different database, for example to try a change, also set `MONGO_DATABASE`.
+
+## Reading the data: `MongoDBClient`
+
+`src/storage/mongodb_client.py` is the only code the dashboard uses to read MongoDB. It is read-only, returns `pandas.DataFrame` or native Python types, and never returns MongoDB's `_id`. The dashboard creates one client per Streamlit server process (`st.cache_resource`).
+
+| Method | Returns | Notes |
+| --- | --- | --- |
+| `get_monthly_stats(county, year, month)` | `DataFrame` | County-month rows from `monthly_statistics`, ordered by year, month and county; every filter is optional. |
+| `get_observations(county, year_range)` | `DataFrame` | Rows from `observations` ordered by `observed_on`; `year_range` is `(first, last)`, inclusive. |
+| `get_correlations(group_type)` | `DataFrame` | Rows from `correlations` (`overall`, `county` or `year`). |
+| `get_realtime_stats(county)` | `dict`, `list[dict]` or `None` | One county gives its document, or `None` when it has none. Without a county it gives a list of all county documents ordered by county. This differs from the issue text, which names a single `dict`, because the Real-Time page needs every county. |
+| `get_latest_observations(limit, realtime_only, since, counties)` | `DataFrame` | Newest first. `realtime_only` keeps observations counted by the stream; `since` filters on the event `timestamp`. A negative `limit` raises `ValueError`. |
+| `count_stream_observations(since, counties)` | `int` | Observations counted by the stream, optionally since a UTC time. |
+| `get_observation_count_by_county()` | `DataFrame` | Columns `county` and `observation_count`, from `observations`. |
+| `get_available_counties()` | `list[str]` | Sorted counties that have observations or monthly temperatures (all 42 in the bundled data). |
+| `get_year_range()` | `(int, int)` or `None` | First and last year in observations or monthly statistics. |
+| `get_date_range()` | `(str, str)` | First and last `observed_on` as ISO dates, or `("", "")` when there are no observations. Streamed observations are included, so the last date can be later than the last sighting in the CSV. |
+| `get_collection_stats()` | `dict[str, int]` | Document counts of the four collections. |
+
+An empty collection gives an empty `DataFrame`, an empty list, `None` or zero, so the pages can show an empty state instead of failing.
+
+**Connection.** The connection string is the constructor argument, else the `MONGO_URI` environment variable, else `mongodb://localhost:27017`; credentials, if any, belong in that variable. The database is the second argument (`bigdata`; the dashboard passes `MONGO_DATABASE`). Reads share one pool of at most 50 connections.
+
+**Retries.** A read that fails with a connection error (`AutoReconnect`, `NetworkTimeout`, `ServerSelectionTimeoutError`) is attempted three times, with 0.2 s and 0.4 s pauses; other errors are raised at once. Each attempt waits up to 5 s for a server, so a call to an unreachable MongoDB raises after about 16 s (measured: 16.1 s). A dashboard page that makes several calls therefore waits that long once per failing call before it shows the connection error.
