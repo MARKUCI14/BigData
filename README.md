@@ -117,6 +117,8 @@ Compose starts Kafka, Spark, MongoDB, the batch seed job, the Spark streaming co
 
 On first startup, Compose waits for MongoDB and Spark, then runs the bundled batch pipeline if the MongoDB `observations`, `monthly_statistics`, or `correlations` collections are empty. The dashboard waits for this seed job to finish. Existing batch data is left in place; to explicitly reload it from the checked-in CSV sources, run `docker compose run --rm mongodb-seed --force`. MongoDB data persists in its named volume across `docker compose down` and normal rebuilds. `docker compose down --volumes` deletes that data, after which the next startup seeds it again. The `spark-streaming` service consumes the Kafka topic continuously; the [runbook](docs/runbook.md) covers health checks, reloads, resets, and troubleshooting.
 
+To run the batch pipeline again by hand, for example after changing a processing job, run `docker exec spark-master /opt/spark/app/scripts/run_pipeline.sh --force` (add `--dry-run` to check without writing). Options and the per-stage status summary are in the [batch pipeline page](docs/pipelines/batch-pipeline.md).
+
 To send a finite replay of source observations to Kafka, run:
 
 ```bash

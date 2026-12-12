@@ -28,7 +28,16 @@ spark-submit src/processing/run_batch_pipeline.py --stages all
 
 Docker Compose also runs `scripts/seed_mongodb.py` after MongoDB and Spark become healthy. It runs the batch pipeline and loads the bundled raw CSV data when any of the MongoDB serving collections (`observations`, `monthly_statistics`, or `correlations`) is empty. It skips the load when all three already contain data. To explicitly rebuild the derived files and reload MongoDB, run `docker compose run --rm mongodb-seed --force`.
 
-The orchestrator supports `all`, `ingest`, `bronze-to-silver`, and `silver-to-gold` stage groups, plus `--force`, `--continue-on-error`, and `--dry-run`. Review [`config/spark-config.md`](../../config/spark-config.md) for cluster and connector configuration.
+`scripts/run_pipeline.sh` wraps `spark-submit` for both places. Inside the Spark containers it uses the cluster at `spark://spark-master:7077` and passes the settings the cluster needs; on a machine with Spark installed it uses `spark-submit` from the PATH and `spark://localhost:7077`. Set `SPARK_MASTER` to use another master.
+
+```bash
+# inside the cluster (the scripts/ folder is mounted into spark-master)
+docker exec spark-master /opt/spark/app/scripts/run_pipeline.sh --stages all
+docker exec spark-master /opt/spark/app/scripts/run_pipeline.sh --force
+docker exec spark-master /opt/spark/app/scripts/run_pipeline.sh --dry-run
+```
+
+The orchestrator supports `all`, `ingest`, `bronze-to-silver`, and `silver-to-gold` stage groups, plus `--force`, `--continue-on-error`, and `--dry-run`. Each stage logs its start time, end time, duration and status, and the run ends with a summary of every stage (`SUCCESS`, `FAILED`, `BLOCKED` by a failed dependency, or `SKIPPED`). The exit code is 1 when any stage failed or was blocked. The MongoDB load belongs to `all` only. With `--dry-run` it reads and counts the Gold and Silver input and checks the connection, but it does not create indexes or write, update or delete any document. Review [`config/spark-config.md`](../../config/spark-config.md) for cluster and connector configuration.
 
 ## Data quality and interpretation
 

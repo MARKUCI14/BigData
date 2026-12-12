@@ -16,7 +16,7 @@ This map connects the project's architecture layers to their current repository 
 | Application configuration | `config/` | County mapping, Spark defaults, and the Kafka topic and Spark cluster configuration (`kafka-config.md`, `spark-config.md`). |
 | Container definitions | `docker/` | Custom Spark and Streamlit images and MongoDB initialization. |
 | Local orchestration | `docker-compose.yml` | Local Kafka, Spark, MongoDB, and dashboard services. |
-| Utility scripts | `scripts/` | Repository helper scripts. |
+| Utility scripts | `scripts/` | Repository helper scripts, including `scripts/run_pipeline.sh`, which runs the batch pipeline through `spark-submit` inside or outside Docker. |
 | Tests | `tests/` | Unit and integration test suite. |
 | Project documentation | `docs/` | Architecture, data model, pipeline, configuration, and development guides. |
 

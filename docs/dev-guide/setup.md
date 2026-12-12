@@ -25,6 +25,16 @@ All services share the `bigdata-net` network. ZooKeeper, Kafka and MongoDB data 
 - **Architecture overview path:** the issue listed `docs/architecture/overview.md`. The overview is [system-overview.md](../architecture/system-overview.md) in the same folder; no separate `overview.md` is kept.
 - **Extra services:** `kafka-init` (creates the topic, since broker auto-create is off), `mongodb-seed` and `spark-streaming` go beyond the issue's list.
 
+## Running the batch pipeline by hand
+
+`mongodb-seed` runs the pipeline on first start. To run it again yourself, use the wrapper in the mounted `scripts/` folder:
+
+```bash
+docker exec spark-master /opt/spark/app/scripts/run_pipeline.sh --force
+```
+
+See the [batch pipeline](../pipelines/batch-pipeline.md) for the options and the status summary.
+
 ## Configuration
 
 Compose sets its service addresses directly and does not read `.env`. Use `.env.example` for scripts run on your computer. No credentials are configured.

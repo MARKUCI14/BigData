@@ -32,6 +32,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--mongo-uri", default=os.getenv("MONGO_URI", DEFAULT_URI))
     parser.add_argument("--database", default=os.getenv("MONGO_DATABASE", DEFAULT_DATABASE))
     parser.add_argument("--batch-size", type=int, default=DEFAULT_BATCH_SIZE)
+    parser.add_argument("--dry-run", action="store_true", help="Read and count the input without writing to MongoDB")
     return parser.parse_args()
 
 
@@ -160,8 +161,13 @@ def run_load(
     database_name: str | None = None,
     batch_size: int = DEFAULT_BATCH_SIZE,
     spark: SparkSession | None = None,
+    dry_run: bool = False,
 ) -> dict[str, dict[str, int]]:
-    """Load Silver and Gold data into MongoDB with idempotent, batched upserts."""
+    """Load Silver and Gold data into MongoDB with idempotent, batched upserts.
+
+    With ``dry_run`` the input is read and counted and the connection is checked,
+    but no index is created and no document is written or removed.
+    """
     if batch_size < 1:
         raise ValueError("batch_size must be at least 1")
     uri = mongo_uri or os.getenv("MONGO_URI", DEFAULT_URI)
@@ -174,6 +180,17 @@ def run_load(
     try:
         client = MongoClient(uri, serverSelectionTimeoutMS=5000)
         client.admin.command("ping")
+        if dry_run:
+            counts = {
+                name: {"would_process": session.read.parquet(str(path)).count()}
+                for name, path in (
+                    ("observations", observations_path),
+                    ("monthly_statistics", monthly_statistics_path),
+                    ("correlations", correlations_path),
+                )
+            }
+            LOGGER.info("Dry run: MongoDB is not modified; the load would process %s", counts)
+            return counts
         database = client[db_name]
         observations_collection = database["observations"]
         monthly_collection = database["monthly_statistics"]
@@ -275,6 +292,7 @@ def main() -> None:
         args.mongo_uri,
         args.database,
         args.batch_size,
+        dry_run=args.dry_run,
     )
 
 

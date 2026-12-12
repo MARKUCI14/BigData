@@ -522,7 +522,7 @@ Create a master orchestration script that runs the complete batch processing pip
 
 #### Acceptance Criteria
 
-- [ ] Create `src/processing/run_batch_pipeline.py` that:
+- [x] Create `src/processing/run_batch_pipeline.py` that:
   1. Accepts CLI arguments for which stages to run (`--stages`: `all`, `ingest`, `bronze-to-silver`, `silver-to-gold`)
   2. Executes the stages in the correct dependency order:
      ```
@@ -539,8 +539,8 @@ Create a master orchestration script that runs the complete batch processing pip
   3. Logs start/end time and duration for each stage
   4. Reports overall pipeline status (success/failure per stage)
   5. Supports `--force` flag to re-process even if output already exists
-- [ ] Add error handling: if a stage fails, log the error and optionally continue to independent stages
-- [ ] Create a convenience script `scripts/run_pipeline.sh` that invokes `spark-submit` with the correct Spark packages and configuration
+- [x] Add error handling: if a stage fails, log the error and optionally continue to independent stages
+- [x] Create a convenience script `scripts/run_pipeline.sh` that invokes `spark-submit` with the correct Spark packages and configuration
 
 #### Technical Notes
 
