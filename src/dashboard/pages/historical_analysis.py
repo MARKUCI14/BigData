@@ -188,7 +188,7 @@ def render(client: Any, filters: dict[str, Any]) -> None:
     trend = px.line(yearly, x="year", y="Observations", markers=True,
                     title="Yearly Observation Trend", labels={"year": "Year"})
     trend.update_xaxes(dtick=1)
-    st.plotly_chart(trend, use_container_width=True)
+    st.plotly_chart(trend, width="stretch")
     st.caption("Reported sightings per year for the selected years. A year with 0 has no record in the "
                "supplied data; that does not show the species was absent.")
 
@@ -198,7 +198,7 @@ def render(client: Any, filters: dict[str, Any]) -> None:
                            category_orders={"Month": MONTH_NAMES})
     monthly_chart.update_traces(marker_color=[HIGHLIGHT_COLOR if flag else BASE_COLOR
                                               for flag in monthly["In peak season"]])
-    st.plotly_chart(monthly_chart, use_container_width=True)
+    st.plotly_chart(monthly_chart, width="stretch")
     if season is not None:
         st.caption(f"Sightings by calendar month over the selected years. Peak flight season (months with at "
                    f"least half the sightings of the busiest month, highlighted): {season['label']}, "
@@ -210,7 +210,7 @@ def render(client: Any, filters: dict[str, Any]) -> None:
     county_chart = px.bar(ranking, x="Observations", y="county", orientation="h",
                           title="County-Level Comparison", labels={"county": "County"})
     county_chart.update_layout(yaxis={"categoryorder": "total ascending"}, height=max(320, 28 * len(ranking) + 120))
-    st.plotly_chart(county_chart, use_container_width=True)
+    st.plotly_chart(county_chart, width="stretch")
     st.caption("Reported sightings per county, ranked from most to fewest.")
 
     located = located_observations(observations)
@@ -228,7 +228,7 @@ def render(client: Any, filters: dict[str, Any]) -> None:
             title="Observation Locations",
         )
         map_chart.update_layout(margin={"r": 0, "t": 45, "l": 0, "b": 0})
-        st.plotly_chart(map_chart, use_container_width=True)
+        st.plotly_chart(map_chart, width="stretch")
         st.caption(f"Locations of the {len(located):,} observations with valid coordinates; colors identify counties.")
     else:
         st.info("No valid coordinates are available to display on the map.")
@@ -237,6 +237,6 @@ def render(client: Any, filters: dict[str, Any]) -> None:
         month_filter = st.multiselect("Month", MONTH_NAMES, key="historical_table_months")
         id_search = st.text_input("Observation ID contains", key="historical_table_id")
         table = table_frame(observations, month_filter, id_search)
-        st.dataframe(table, use_container_width=True, hide_index=True)
+        st.dataframe(table, width="stretch", hide_index=True)
         st.caption(f"Showing {len(table):,} of {len(observations):,} observations, newest first. "
                    "Click a column header to sort.")
