@@ -1,0 +1,49 @@
+# Stream processing layer
+
+This page describes the Spark Structured Streaming job in `src/streaming/stream_processor.py`. The end-to-end flow, producer commands and the weather comparison are in the [streaming pipeline](../../pipelines/streaming-pipeline.md); the Compose service and cluster settings are in [Spark configuration](../../../config/spark-config.md). In the original issue text the architecture overview is called `docs/architecture/overview.md`; in this repository it is [system-overview.md](../system-overview.md).
+
+## What the stream carries
+
+The topic `butterfly-observations` carries **butterfly observations only**. It carries no weather events; temperature is joined later from the stored monthly statistics (see the streaming pipeline page).
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `id` | long | Stable observation identifier; the MongoDB unique key `observation_id`. |
+| `observed_on` | date | Day of the sighting. |
+| `latitude`, `longitude` | double | Location of the sighting. |
+| `county` | string | County name; standardized to the canonical spelling. |
+| `timestamp` | timestamp | When the event was produced. |
+| `source` | string | Origin of the event; the loader treats `stream` documents as streamed. |
+
+## What happens to each micro-batch
+
+The job reads the topic every 10 seconds (`--trigger-interval`) and runs `process_micro_batch` through `foreachBatch`:
+
+1. **Parse and validate.** Each Kafka value is parsed against the schema above. A message is rejected when it is not a JSON object, or when the `id`, `observed_on`, coordinates, `county`, `timestamp` or `source` is missing or invalid, when the county is not one of the 42 canonical counties after alias and cedilla normalization (`config/county_mapping.json`), or when the coordinates fall outside latitude 43.5 to 48.5 and longitude 20.0 to 30.5. A rejected message lists every failed check.
+2. **Dead letters.** Rejected messages are written as Parquet to `data/bronze/dead_letters/streaming/batch_id=<N>/`, with the topic, partition, offset, raw value, `invalid_reason` and batch id. Nothing is written for a batch without rejections. A retried batch overwrites its own directory, so retries do not repeat dead letters.
+3. **Upsert.** Accepted rows are de-duplicated by `id` inside the batch and upserted into the `observations` collection with the MongoDB Spark connector (`operationType=update`, `idFieldList=observation_id`, `upsertDocument=true`). A message replayed from Kafka updates its existing document instead of adding a second one.
+4. **Real-time statistics.** The accepted rows also update `realtime_statistics` through `src/streaming/realtime_aggregator.py`, which counts each observation id once.
+
+If the upsert fails, the exception stops the batch and Spark retries it from the checkpoint.
+
+## Paths and settings
+
+| Item | Default | Option |
+| --- | --- | --- |
+| Checkpoint | `data/checkpoints/streaming/` | `--checkpoint` |
+| Dead letters | `data/bronze/dead_letters/streaming/` | `--dead-letter-output` |
+| Trigger | `10 seconds` | `--trigger-interval` |
+| Topic | `butterfly-observations` | `--topic` or `KAFKA_TOPIC` |
+| Broker | `localhost:9092` (`kafka:29092` in Compose) | `--kafka-broker` or `KAFKA_BROKER` |
+| MongoDB | `mongodb://localhost:27017`, database `bigdata` | `--mongo-uri`, `--database`, `MONGO_URI`, `MONGO_DATABASE` |
+
+Generated checkpoints and dead letters are Git-ignored. The connector packages (Kafka source and `mongo-spark-connector` 10.4.0) come from `config/spark-defaults.conf` and `SPARK_PACKAGES` in the job.
+
+## Starting, stopping and restarting
+
+The job is the `spark-streaming` Compose service (`restart: unless-stopped`) and runs until stopped. It does not depend on the batch pipeline running: stopping the service, running `run_pipeline.sh` and starting the service again works, and the job continues from its checkpoint.
+
+- **Fresh checkpoint:** the job starts at the newest Kafka offset (`startingOffsets=latest`), so events sent before the first start are not read.
+- **Existing checkpoint:** the job resumes where it stopped, including events that arrived while it was down.
+- **Restart from the newest offset:** stop the service, delete `data/checkpoints/streaming/`, and start it again. Replay behaviour changes with the checkpoint, so treat this as an operational decision.
+- **After restarting `spark-master`:** the job's registration is lost; run `docker compose restart spark-streaming`.

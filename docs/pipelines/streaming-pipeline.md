@@ -14,6 +14,8 @@ The path was verified on 2026-11-29 in isolated containers with Kafka 7.6.0, Mon
 
 ## Processing semantics
 
+The consumer's schema, validation rules, paths and restart behaviour are listed on the [stream processing layer](../architecture/layers/06-stream-processing.md) page.
+
 1. A producer sends JSON values to Kafka and awaits broker acknowledgment.
 2. Spark reads the configured topic with Structured Streaming and uses checkpoint storage to track progress.
 3. Each micro-batch is parsed against the event schema and checked for required fields, date, county, and coordinate validity.

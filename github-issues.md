@@ -596,7 +596,7 @@ Implement the Spark Structured Streaming job that continuously consumes butterfl
 
 #### Acceptance Criteria
 
-- [ ] Create `src/streaming/stream_processor.py` that:
+- [x] Create `src/streaming/stream_processor.py` that:
   1. Creates a SparkSession with Kafka and MongoDB connectors
   2. Reads from the `butterfly-observations` Kafka topic as a streaming source
   3. Parses the JSON message payload into a structured DataFrame with the schema:
