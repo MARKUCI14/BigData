@@ -783,15 +783,15 @@ Build the Temperature Analysis dashboard page showing climate patterns across Ro
 
 #### Acceptance Criteria
 
-- [ ] Create `src/dashboard/pages/temperature_analysis.py` with the following visualizations:
+- [x] Create `src/dashboard/pages/temperature_analysis.py` with the following visualizations:
   1. **Average Temperature Heatmap** — County × Month heatmap showing average temperatures (all years)
   2. **Temperature Evolution Over Time** — Multi-line chart showing yearly average temperature per county (or selected counties)
   3. **Monthly Temperature Patterns** — Line chart showing average temperature per month (seasonal pattern), with shaded ranges showing min/max across years
   4. **County Temperature Comparison** — Box plot or violin plot comparing temperature distributions across counties
   5. **Temperature Trend by County** — Small multiples or selectable line chart showing temperature trends for individual counties
-- [ ] All charts should use Plotly for interactivity
-- [ ] Add temperature unit labels (°C) consistently
-- [ ] Respond to global sidebar filters
+- [x] All charts should use Plotly for interactivity
+- [x] Add temperature unit labels (°C) consistently
+- [x] Respond to global sidebar filters
 
 ---
 
