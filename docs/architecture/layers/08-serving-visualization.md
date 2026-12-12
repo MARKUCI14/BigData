@@ -6,7 +6,7 @@ This page describes the Streamlit dashboard in `src/dashboard/`. It reads MongoD
 
 | File | Role |
 | --- | --- |
-| `src/dashboard/app.py` | Page setup, one cached `MongoDBClient`, the sidebar (page selector and the shared filters) and the dispatch to a page. |
+| `src/dashboard/app.py` | The entry point: page settings, the project header, one cached `MongoDBClient`, the navigation, the shared sidebar filters and the footer. |
 | `src/dashboard/pages/historical_analysis.py` | Historical observation patterns. |
 | `src/dashboard/pages/temperature_analysis.py` | County temperature patterns. |
 | `src/dashboard/pages/correlation_analysis.py` | Temperature and observation correlation. |
@@ -14,9 +14,15 @@ This page describes the Streamlit dashboard in `src/dashboard/`. It reads MongoD
 
 Each page exposes `render(client, filters)`. The data preparation of a page is kept in small functions so it can be tested without a browser.
 
+## Navigation, header and footer
+
+`app.py` uses `st.navigation` with four pages, in this order: Historical Analysis, Temperature Analysis, Correlation Analysis and Real-Time Monitoring. The first is the default and is served at the root URL; the others have their own URL (`/temperature-analysis`, `/correlation-analysis`, `/real-time-monitoring`). Because the pages are declared with `st.navigation`, Streamlit does not list the files of `pages/` on its own, so the sidebar shows exactly these four entries.
+
+Above every page the header shows the project title ("Clouded Apollo (Parnassius mnemosyne) in Romania"), a short description and the data sources with links: [iNaturalist](https://www.inaturalist.org/pages/about) observations and the [Copernicus Climate Data Store](https://climate.copernicus.eu/climate-data-store) temperatures, with a note that counts are reported sightings, not population estimates. The footer under every page credits the team: the project slogan and the team members listed in the [README](../../../README.md#team). The page settings are the title "Clouded Apollo Analytics", the 🦋 icon and the wide layout.
+
 ## Shared filters and empty states
 
-The sidebar offers a county multiselect (empty means all counties) and a year range slider covering every year that has observations or monthly temperatures. Pages receive them as `filters["counties"]` and `filters["years"]`.
+The sidebar shows the navigation first and the filters under it: a county multiselect (empty means all counties) and a year range slider covering every year that has observations or monthly temperatures. The entry point reads them on every run, so they keep their values when you switch pages. Pages receive them as `filters["counties"]` and `filters["years"]`.
 
 - If MongoDB cannot be reached, the page shows a warning with the connection detail instead of failing. Each attempt can take about 16 s to give up; see the [serving storage layer](07-serving-storage.md#reading-the-data-mongodbclient).
 - If MongoDB is reachable but has no observation or temperature data, the page asks you to run the batch pipeline.
