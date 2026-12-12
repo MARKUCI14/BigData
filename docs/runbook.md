@@ -57,7 +57,7 @@ The pipeline can also run outside Docker on a machine with Java 17 and the Pytho
 python src/processing/run_batch_pipeline.py --stages all --force
 ```
 
-`--stages` accepts `all`, `ingest`, `bronze-to-silver`, and `silver-to-gold`; `--dry-run` computes the quality metrics without writing; `--continue-on-error` keeps running stages that do not depend on a failed one. The MongoDB load stage only runs with `--stages all` and reads `MONGO_URI` and `MONGO_DATABASE`.
+`--stages` accepts `all`, `ingest`, `bronze-to-silver`, and `silver-to-gold`; `--dry-run` computes the quality metrics without writing, including in the MongoDB load, which only counts its input; `--continue-on-error` keeps running stages that do not depend on a failed one. The MongoDB load stage only runs with `--stages all` and reads `MONGO_URI` and `MONGO_DATABASE`.
 
 ## 4. Stream observation events
 
