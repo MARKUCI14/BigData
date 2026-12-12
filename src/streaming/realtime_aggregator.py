@@ -14,6 +14,8 @@ from pyspark.sql.types import DateType, DoubleType, LongType, StringType, Struct
 LOGGER = logging.getLogger(__name__)
 BULK_BATCH_SIZE = 500
 RECENT_LIMIT = 10
+WINDOW_LIMIT = 60
+WINDOW_DURATION = "1 minute"
 EVENT_SCHEMA = StructType(
     [
         StructField("observation_id", LongType(), False),
@@ -40,6 +42,33 @@ def _as_utc_datetime(value: date | datetime | None) -> datetime | None:
     return datetime.combine(value, datetime_time.min, tzinfo=timezone.utc)
 
 
+def _naive_utc(value: datetime) -> datetime:
+    """Return a UTC datetime without tzinfo; MongoDB hands dates back this way."""
+    return value.astimezone(timezone.utc).replace(tzinfo=None) if value.tzinfo is not None else value
+
+
+def merge_window_counts(
+    existing: list[dict] | None,
+    new_windows: list[tuple[datetime, int]],
+    limit: int = WINDOW_LIMIT,
+) -> list[dict]:
+    """Add new per-minute counts to the stored ones and keep the latest ``limit`` windows.
+
+    Windows are identified by their start time, so a window that spans two micro-batches
+    ends up with the sum of both counts. The result is ordered oldest first.
+    """
+    counts: dict[datetime, int] = {}
+    for item in existing or []:
+        counts[_naive_utc(item["window_start"])] = int(item["observations"])
+    for start, observations in new_windows:
+        key = _naive_utc(start)
+        counts[key] = counts.get(key, 0) + int(observations)
+    latest = sorted(counts)[-limit:]
+    return [
+        {"window_start": _as_utc_datetime(start), "observations": counts[start]} for start in latest
+    ]
+
+
 def _temperature_lookup(monthly_collection, keys: list[tuple[str, int, int]]) -> dict[tuple[str, int, int], float]:
     """Fetch available historical monthly temperatures in bounded query batches."""
     temperatures = {}
@@ -59,13 +88,23 @@ def _temperature_lookup(monthly_collection, keys: list[tuple[str, int, int]]) ->
 
 
 def _aggregate_county_events(events: DataFrame) -> list:
-    """Count events within tumbling minute windows and collect the latest ten per county."""
-    windowed = events.withColumn("_minute_window", F.window("timestamp", "1 minute"))
+    """Count events per county in tumbling minute windows and collect the latest ten per county.
+
+    ``new_observations`` is the sum of the window counts and ``windows`` lists them, so the
+    caller can store both from the same aggregation.
+    """
+    windowed = events.withColumn("_minute_window", F.window("timestamp", WINDOW_DURATION))
     window_counts = windowed.groupBy("county", "_minute_window").agg(
         F.count(F.lit(1)).alias("window_observations")
     )
     totals = window_counts.groupBy("county").agg(
-        F.sum("window_observations").cast("long").alias("new_observations")
+        F.sum("window_observations").cast("long").alias("new_observations"),
+        F.collect_list(
+            F.struct(
+                F.col("_minute_window.start").alias("window_start"),
+                F.col("window_observations").alias("observations"),
+            )
+        ).alias("windows"),
     )
     latest = events.groupBy("county").agg(F.max("observed_on").alias("latest_observation_date"))
 
@@ -218,9 +257,14 @@ def update_realtime_statistics(
                     }
                 )
 
+            stored = realtime_collection.find_one({"county": county}, {"window_counts": 1}) or {}
+            window_counts = merge_window_counts(
+                stored.get("window_counts"),
+                [(window["window_start"], window["observations"]) for window in summary["windows"]],
+            )
             realtime_collection.update_one(
                 {"county": county},
-                {"$setOnInsert": {"total_observations": 0, "recent_observations": []}},
+                {"$setOnInsert": {"total_observations": 0, "recent_observations": [], "window_counts": []}},
                 upsert=True,
             )
             result = realtime_collection.update_one(
@@ -239,6 +283,7 @@ def update_realtime_statistics(
                     "$push": {"recent_observations": {"$each": recent_documents, "$slice": -RECENT_LIMIT}},
                     "$set": {
                         "last_updated": now,
+                        "window_counts": window_counts,
                         "stream_run_id": stream_run_id,
                         "last_processed_batch": batch_id,
                     },
