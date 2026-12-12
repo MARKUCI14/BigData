@@ -637,7 +637,7 @@ Extend the streaming processor to maintain real-time per-county statistics in Mo
 
 #### Acceptance Criteria
 
-- [ ] Extend `src/streaming/stream_processor.py` (or create `src/streaming/realtime_aggregator.py`) to:
+- [x] Extend `src/streaming/stream_processor.py` (or create `src/streaming/realtime_aggregator.py`) to:
   1. Maintain a window-based aggregation:
      - Tumbling window: 1-minute intervals
      - Count observations per county within each window
@@ -649,7 +649,7 @@ Extend the streaming processor to maintain real-time per-county statistics in Mo
   3. Associate incoming observations with the corresponding historical temperature data:
      - Look up the temperature for the observation's county/year/month from the `monthly_statistics` collection in MongoDB
      - If temperature data exists, enrich the observation document with `associated_temperature`
-- [ ] Handle the case where no temperature data exists for a given county-month gracefully
+- [x] Handle the case where no temperature data exists for a given county-month gracefully
 
 #### Technical Notes
 

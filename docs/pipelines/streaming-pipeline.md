@@ -21,7 +21,7 @@ The consumer's schema, validation rules, paths and restart behaviour are listed 
 3. Each micro-batch is parsed against the event schema and checked for required fields, date, county, and coordinate validity.
 4. Rejected values are written to a dead-letter Parquet directory with a reason and Kafka coordinates.
 5. Accepted observations are de-duplicated by stable observation ID and upserted to MongoDB.
-6. County-level real-time statistics are updated by the aggregation module. Each observation ID is counted once, tagged with `realtime_counted`, so Kafka replays and retried micro-batches do not inflate the totals.
+6. County-level real-time statistics, including observation counts per one-minute window, are updated by the aggregation module. Each observation ID is counted once, tagged with `realtime_counted`, so Kafka replays and retried micro-batches do not inflate the totals.
 
 A payload that is not a JSON object is rejected with the single reason `invalid JSON message`; other rejections list every failed field check.
 
