@@ -674,7 +674,7 @@ Create a reusable Python module for reading data from MongoDB, to be used by the
 
 #### Acceptance Criteria
 
-- [ ] Create `src/storage/mongodb_client.py` with a `MongoDBClient` class that provides:
+- [x] Create `src/storage/mongodb_client.py` with a `MongoDBClient` class that provides:
   ```python
   class MongoDBClient:
       def __init__(self, connection_string: str, database: str = "bigdata")
@@ -694,10 +694,10 @@ Create a reusable Python module for reading data from MongoDB, to be used by the
       def get_date_range() -> tuple[str, str]
       def get_collection_stats() -> dict
   ```
-- [ ] All query methods should return `pandas.DataFrame` or native Python types suitable for Streamlit
-- [ ] Add connection pooling and retry logic
-- [ ] Read the MongoDB connection string from environment variables
-- [ ] Add unit tests for the client using `mongomock` or a test MongoDB container
+- [x] All query methods should return `pandas.DataFrame` or native Python types suitable for Streamlit
+- [x] Add connection pooling and retry logic
+- [x] Read the MongoDB connection string from environment variables
+- [x] Add unit tests for the client using `mongomock` or a test MongoDB container
 
 ---
 

@@ -1,5 +1,7 @@
 # MongoDB Schema
 
+The dashboard reads these collections through `MongoDBClient`; its methods and return types are in the [serving storage layer](architecture/layers/07-serving-storage.md).
+
 Database: `bigdata` (set with `MONGO_DATABASE`). `docker/mongo/init-mongo.js` creates the collections and indexes on a fresh volume; `src/storage/load_to_mongodb.py` and `src/streaming/realtime_aggregator.py` create the unique indexes again if they are missing. MongoDB does not enforce a document schema; the tables below describe what the writers produce. Dates are stored as BSON dates in UTC; calendar dates such as `observed_on` are stored at 00:00 UTC.
 
 ## `observations`
