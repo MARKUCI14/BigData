@@ -12,7 +12,7 @@ This map connects the project's architecture layers to their current repository 
 | Batch processing | `src/processing/` | Spark jobs for Bronze-to-Silver and Silver-to-Gold transformations and analytics. See [batch processing layer](04-batch-processing.md). |
 | Stream processing | `src/streaming/` | Spark Structured Streaming consumer and real-time aggregation. See [stream processing layer](06-stream-processing.md). |
 | Serving storage | `src/storage/` | `load_to_mongodb.py` writes the batch results; `mongodb_client.py` is the dashboard's read-only MongoDB client. See [serving storage layer](07-serving-storage.md). |
-| Dashboard | `src/dashboard/` | Streamlit application. |
+| Dashboard | `src/dashboard/` | Streamlit application. See [serving visualization layer](08-serving-visualization.md). |
 | Application configuration | `config/` | County mapping, Spark defaults, and the Kafka topic and Spark cluster configuration (`kafka-config.md`, `spark-config.md`). |
 | Container definitions | `docker/` | Custom Spark and Streamlit images and MongoDB initialization. |
 | Local orchestration | `docker-compose.yml` | Local Kafka, Spark, MongoDB, and dashboard services. |
