@@ -75,6 +75,7 @@ One document per county that has received streamed observations, maintained by t
 | `total_observations` | long | First-seen streamed observation IDs for the county. |
 | `latest_observation_date` | date | Latest `observed_on` among the counted observations. |
 | `recent_observations` | array | Up to 10 most recent counted observations, oldest first: `observation_id`, `observed_on`, `latitude`, `longitude`, `timestamp`, `associated_temperature`. |
+| `window_counts` | array | Counted observations per tumbling one-minute window of the event `timestamp`, oldest first, for the latest 60 windows: `window_start` (date, UTC) and `observations`. Documents written before this field existed gain it on their next update. |
 | `last_updated` | date | Time of the last update; the dashboard treats the stream as active when this is under 5 minutes old. |
 | `stream_run_id` | string | ID stored in the streaming checkpoint directory. |
 | `last_processed_batch` | long | Last Spark micro-batch applied for this run; guards against applying a retried batch twice. |
