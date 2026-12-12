@@ -299,9 +299,12 @@ def comparison_figure(seasonal_by_county: dict[str, pd.DataFrame]) -> go.Figure:
                                     line={"color": TEMPERATURE_COLOR}, name="Average temperature (°C)",
                                     showlegend=column == 1, hovertemplate="%{x}: %{y:.1f} °C<extra></extra>"),
                          row=1, col=column, secondary_y=True)
+        # The scales are shared, so only the first panel labels the left axis and the last one the right axis.
         figure.update_yaxes(range=[0, top * 1.1], row=1, col=column, secondary_y=False,
+                            showticklabels=column == 1,
                             title_text="Average observations per county-month" if column == 1 else None)
         figure.update_yaxes(range=[low - 1, high + 1], row=1, col=column, secondary_y=True,
+                            showticklabels=column == len(counties), showgrid=False,
                             title_text="Average temperature (°C)" if column == len(counties) else None)
         figure.update_xaxes(categoryorder="array", categoryarray=MONTH_NAMES, row=1, col=column)
     figure.update_layout(title="County Observation–Temperature Patterns", legend={"orientation": "h", "y": -0.15})

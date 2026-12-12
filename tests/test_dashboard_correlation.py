@@ -255,6 +255,9 @@ def test_the_comparison_has_a_panel_per_county_with_shared_scales():
     assert len(bars) == 2 and list(bars[0].x) == page.MONTH_NAMES
     assert figure.layout.yaxis.range == figure.layout.yaxis3.range  # the observation axes of both panels
     assert "°C" in figure.layout.yaxis4.title.text
+    # shared scales are labelled once: observations on the first panel, temperature on the last
+    assert [figure.layout.yaxis.showticklabels, figure.layout.yaxis3.showticklabels] == [True, False]
+    assert [figure.layout.yaxis2.showticklabels, figure.layout.yaxis4.showticklabels] == [False, True]
 
 
 # --- the rendered page --------------------------------------------------------------------------
