@@ -94,7 +94,7 @@ def render(client: Any, filters: dict[str, Any]) -> None:
                 county_chart = px.bar(county_totals.sort_values("observations"), x="observations", y="county",
                                       orientation="h", title="Streaming observations by county",
                                       labels={"observations": "Observations", "county": "County"})
-                st.plotly_chart(county_chart, use_container_width=True)
+                st.plotly_chart(county_chart, width="stretch")
                 st.caption("Cumulative first-seen streaming observations per county.")
             else:
                 st.info("No county aggregates are available for the selected counties.")
@@ -111,7 +111,7 @@ def render(client: Any, filters: dict[str, Any]) -> None:
                                      if pd.notna(row["latitude"]) and pd.notna(row["longitude"]) else ""), axis=1
                     )
                     display = display.drop(columns=["latitude", "longitude"])
-                st.dataframe(display, use_container_width=True, hide_index=True)
+                st.dataframe(display, width="stretch", hide_index=True)
                 st.caption("Latest streaming events matching the selected year and county filters.")
 
                 map_data = feed.dropna(subset=["latitude", "longitude"]) if {
@@ -126,7 +126,7 @@ def render(client: Any, filters: dict[str, Any]) -> None:
                         map_style="open-street-map", title="Recent Streaming Locations",
                     )
                     live_map.update_layout(margin={"r": 0, "t": 45, "l": 0, "b": 0})
-                    st.plotly_chart(live_map, use_container_width=True)
+                    st.plotly_chart(live_map, width="stretch")
                     st.caption("Recent streaming events with valid coordinates; the map refreshes automatically.")
                 else:
                     st.info("No recent streaming observations have valid coordinates for the map.")

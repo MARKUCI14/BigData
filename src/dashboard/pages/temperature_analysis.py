@@ -239,7 +239,7 @@ def render(client: Any, filters: dict[str, Any]) -> None:
         return
 
     matrix = heatmap_matrix(monthly)
-    st.plotly_chart(heatmap_figure(matrix), use_container_width=True)
+    st.plotly_chart(heatmap_figure(matrix), width="stretch")
     st.caption(f"Cell colour is the mean monthly temperature of the county over the selected years, in {UNIT}. "
                "Counties are ordered from warmest to coldest annual mean.")
 
@@ -250,12 +250,12 @@ def render(client: Any, filters: dict[str, Any]) -> None:
                 f"{partial_note}".strip())
     else:
         scope = "the selected counties" if sidebar_counties else "all counties, with the national mean in bold"
-        st.plotly_chart(evolution_figure(yearly, show_national=not sidebar_counties), use_container_width=True)
+        st.plotly_chart(evolution_figure(yearly, show_national=not sidebar_counties), width="stretch")
         st.caption(f"Yearly mean temperature ({UNIT}) for {scope}. Each point is the mean of the 12 monthly values. "
                    f"{partial_note or 'Every year in the range is complete.'}")
 
     pattern = seasonal_pattern(monthly)
-    st.plotly_chart(seasonal_figure(pattern), use_container_width=True)
+    st.plotly_chart(seasonal_figure(pattern), width="stretch")
     st.caption(f"Line: mean temperature ({UNIT}) of each calendar month over the years. Band: the coolest to warmest "
                "year for that month, after averaging the selected counties, so it shows year-to-year variation, "
                "not differences between counties.")
@@ -263,7 +263,7 @@ def render(client: Any, filters: dict[str, Any]) -> None:
     if yearly.empty:
         return
 
-    st.plotly_chart(distribution_figure(yearly), use_container_width=True)
+    st.plotly_chart(distribution_figure(yearly), width="stretch")
     st.caption(f"Each box shows how the yearly mean temperature ({UNIT}) of a county varies over the complete years "
                "of the selected range. Counties are ordered from the highest to the lowest median.")
 
@@ -277,7 +277,7 @@ def render(client: Any, filters: dict[str, Any]) -> None:
         st.info("Select at least one county to display its temperature trend.")
         return
     figure, slopes = trend_figure(yearly, chosen)
-    st.plotly_chart(figure, use_container_width=True)
+    st.plotly_chart(figure, width="stretch")
     summary = describe_slopes(slopes)
     st.caption(f"Yearly mean temperature ({UNIT}); dashed lines are least-squares linear trends."
                + (f" Slope in {UNIT} per decade: {summary}." if summary else

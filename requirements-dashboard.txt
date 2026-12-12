@@ -1,5 +1,6 @@
 # Runtime dependencies of the Streamlit dashboard image (src/dashboard, src/storage).
-streamlit>=1.37
+# width="stretch" on st.plotly_chart needs Streamlit 1.51 or newer.
+streamlit>=1.51
 # scatter_map, used by the map views, was added in Plotly 5.24.
 plotly>=5.24
 pandas>=2.1

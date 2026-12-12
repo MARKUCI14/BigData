@@ -357,7 +357,7 @@ def render(client: Any, filters: dict[str, Any]) -> None:
     if with_sightings == 0 and not include_zero:
         st.info("No county-month in the selection has a sighting. Tick the box above to draw the zero counts.")
     st.plotly_chart(scatter_figure(monthly, x_column, measure_label, include_zero, show_trend),
-                    use_container_width=True)
+                    width="stretch")
     drawn_note = (f"{zero_pairs:,} county-months with no sightings are drawn as faint grey points" if include_zero
                   else f"{zero_pairs:,} county-months with no sightings are not drawn")
     st.caption(f"Each point is a county-month with at least one sighting; {drawn_note}. The coefficients below "
@@ -370,7 +370,7 @@ def render(client: Any, filters: dict[str, Any]) -> None:
     shown = table if show_all else with_coefficient(table)
     coefficient_format = st.column_config.NumberColumn(format="%.3f")
     p_value_format = st.column_config.NumberColumn(format="%.3g")
-    st.dataframe(shown, use_container_width=True, hide_index=True,
+    st.dataframe(shown, width="stretch", hide_index=True,
                  column_config={"Pearson r (anomaly)": coefficient_format,
                                 "p-value (anomaly)": p_value_format,
                                 "Pearson r (mean temperature)": coefficient_format,
@@ -380,7 +380,7 @@ def render(client: Any, filters: dict[str, Any]) -> None:
                "without sightings, with fewer than three pairs or with a constant variable have no coefficient. "
                "With dozens of groups, a few small p-values are expected by chance.")
 
-    st.plotly_chart(overlay_figure(seasonal_overlay_data(monthly)), use_container_width=True)
+    st.plotly_chart(overlay_figure(seasonal_overlay_data(monthly)), width="stretch")
     st.caption("Monthly averages across the selected counties and years; the two lines use separate vertical scales. "
                "The shared seasonal peak is why the mean-temperature correlation is not a warming signal.")
 
@@ -394,13 +394,13 @@ def render(client: Any, filters: dict[str, Any]) -> None:
         if len(compare) < COMPARISON_MIN:
             st.info(f"Select {COMPARISON_MIN} or {COMPARISON_MAX} counties to compare their monthly patterns.")
         else:
-            st.plotly_chart(comparison_figure(county_seasonal_data(monthly, compare)), use_container_width=True)
+            st.plotly_chart(comparison_figure(county_seasonal_data(monthly, compare)), width="stretch")
             st.caption("Bars: average sightings per county-month for each calendar month (left axis). Line: average "
                        "temperature in °C (right axis). The scales are shared across the panels. Default counties "
                        "are those with the most sightings in the selection.")
             compared = pd.DataFrame([correlation_row(county, monthly[monthly["county"] == county])
                                      for county in compare], columns=TABLE_COLUMNS)
-            st.dataframe(compared[COMPARISON_COLUMNS], use_container_width=True, hide_index=True,
+            st.dataframe(compared[COMPARISON_COLUMNS], width="stretch", hide_index=True,
                          column_config={"Pearson r (anomaly)": coefficient_format,
                                         "Pearson r (mean temperature)": coefficient_format,
                                         "p-value (mean temperature)": p_value_format})
