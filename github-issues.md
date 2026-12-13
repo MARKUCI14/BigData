@@ -883,7 +883,7 @@ Create comprehensive unit tests for the core data processing logic to ensure cor
 
 #### Acceptance Criteria
 
-- [ ] Create tests in `tests/` directory using `pytest`:
+- [x] Create tests in `tests/` directory using `pytest`:
   1. `tests/test_ingestion.py`:
      - Test CSV reading and schema validation
      - Test metadata column addition
@@ -903,10 +903,10 @@ Create comprehensive unit tests for the core data processing logic to ensure cor
   5. `tests/test_mongodb_client.py`:
      - Test query methods return correct types
      - Test filtering logic
-- [ ] Use PySpark's `SparkSession.builder.master("local[*]")` for Spark tests
-- [ ] Create test fixtures with small synthetic datasets
-- [ ] Add a `pytest.ini` or `pyproject.toml` configuration
-- [ ] All tests should pass with `pytest tests/ -v`
+- [x] Use PySpark's `SparkSession.builder.master("local[*]")` for Spark tests
+- [x] Create test fixtures with small synthetic datasets
+- [x] Add a `pytest.ini` or `pyproject.toml` configuration
+- [x] All tests should pass with `pytest tests/ -v`
 
 ---
 

@@ -9,7 +9,7 @@ Written to `data/bronze/observations/` from `Parnassius_obs_cleaned.csv`. CSV va
 | Field | Type | Description |
 | --- | --- | --- |
 | `id` | string | Source observation identifier; cast to long in Silver. |
-| `observed_on` | date | Parsed source sighting date; malformed values are excluded. |
+| `observed_on` | date | Parsed source sighting date. A value is accepted when it starts with `YYYY-MM-DD` (alone or followed by a time); a value in any other format, or an impossible date such as `2021-02-29`, is excluded. |
 | `latitude` | string | Source latitude; cast to double in Silver. |
 | `longitude` | string | Source longitude; cast to double in Silver. |
 | `county` | string | Trimmed county value from `place_county_name`; blank values become `Unknown`. |
@@ -47,7 +47,7 @@ Written to `data/silver/observations/`, partitioned by `year`.
 | `month` | integer | Calendar month, 1–12. |
 | `day` | integer | Day of month, 1–31. |
 | `county_validated` | boolean | True if county is in the configured canonical county list. |
-| `coordinates_validated` | boolean | True if coordinates are inside the broad Romania bounds (latitude 43.5–48.5, longitude 20.0–30.5). |
+| `coordinates_validated` | boolean | True if the coordinates are inside the broad Romania bounds (latitude 43.5–48.5, longitude 20.0–30.5, edges included). The bounds are a rectangle, not the national border, so a point in a neighbouring country that falls inside it is also valid. A missing or non-numeric coordinate is false. |
 | `ingestion_timestamp` | timestamp | Inherited Bronze ingestion time. |
 | `source_file` | string | Inherited source filename. |
 | `data_source` | string | Inherited source label. |
