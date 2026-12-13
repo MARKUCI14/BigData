@@ -13,7 +13,7 @@ This documentation defines the Clouded Apollo analytics platform, explains how i
 | [Data dictionary](data-dictionary.md) | Field definitions across Bronze, Silver, and Gold, the analytics metadata and the streaming dead-letter records |
 | [Data notes](data-notes.md) | How the correlations, trends and seasonal patterns are computed, and what they can and cannot show |
 | [MongoDB schema](mongodb-schema.md) | Serving collections, document fields, writers, and indexes |
-| [Presentation notes](presentation-notes.md) | Five-minute outline, demo sequence, and anticipated questions |
+| [Presentation notes](presentation-notes.md) | Timed five-minute plan, rehearsed live-demo script, answers to anticipated questions, team responsibilities and fallback screenshots |
 | [Batch pipeline](pipelines/batch-pipeline.md) | Bronze, Silver, and Gold processing for historical data |
 | [Streaming pipeline](pipelines/streaming-pipeline.md) | Kafka producer, Spark consumer, validation, and MongoDB writes |
 | [Architecture decisions](architecture/) | Reasons for the selected storage, processing, event, serving, and deployment patterns |

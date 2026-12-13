@@ -1010,7 +1010,7 @@ Prepare materials for the final project presentation/defense.
 
 #### Acceptance Criteria
 
-- [ ] Create `docs/presentation-notes.md` with:
+- [x] Create `docs/presentation-notes.md` with:
   1. 5-minute presentation outline
   2. Key talking points per architecture layer
   3. Demo flow: which screens to show and in what order
@@ -1020,8 +1020,8 @@ Prepare materials for the final project presentation/defense.
      - "What do the correlation results actually mean?"
      - "How would this scale with more data?"
   5. Team member responsibilities summary (who built what)
-- [ ] Capture dashboard screenshots for all four pages
-- [ ] Document demo steps for live presentation:
+- [x] Capture dashboard screenshots for all four pages
+- [x] Document demo steps for live presentation:
   1. Show Docker Compose services running
   2. Show Spark UI with completed jobs
   3. Navigate through dashboard pages
