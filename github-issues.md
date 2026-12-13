@@ -921,7 +921,7 @@ Create an integration test that validates the complete data flow from raw CSV in
 
 #### Acceptance Criteria
 
-- [ ] Create `tests/test_integration.py` that:
+- [x] Create `tests/test_integration.py` that:
   1. Uses a small subset of real data (5–10 observation rows, 2–3 counties of temperature data)
   2. Runs the complete pipeline: Ingest → Bronze → Silver → Gold → MongoDB
   3. Validates:
@@ -930,8 +930,8 @@ Create an integration test that validates the complete data flow from raw CSV in
      - Gold Parquet files have correct aggregations
      - MongoDB collections contain the expected documents
   4. Cleans up test artifacts after completion
-- [ ] The test should be runnable with `pytest tests/test_integration.py` (requires Docker services running)
-- [ ] Add a `docker-compose.test.yml` for spinning up test infrastructure if needed
+- [x] The test should be runnable with `pytest tests/test_integration.py` (requires Docker services running)
+- [x] Add a `docker-compose.test.yml` for spinning up test infrastructure if needed
 
 ---
 

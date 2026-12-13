@@ -49,15 +49,28 @@ def write_parquet(spark, tmp_path):
     return write
 
 
-@pytest.fixture
-def mongo_uri() -> str:
-    """Return the test MongoDB URI, or skip when the test service is not running."""
+def resolve_mongo_uri() -> str:
+    """Return the test MongoDB URI.
+
+    When MONGO_TEST_URI is set (the test runner sets it), an unreachable MongoDB is a failure, so a broken test
+    environment cannot pass silently. When it is not set, the tests that need MongoDB are skipped.
+    """
+    configured = "MONGO_TEST_URI" in os.environ
     uri = os.getenv("MONGO_TEST_URI", "mongodb://localhost:27018")
     client = MongoClient(uri, serverSelectionTimeoutMS=2000)
     try:
         client.admin.command("ping")
     except ServerSelectionTimeoutError:
-        pytest.skip("MongoDB test service is unavailable; start it with docker compose -f docker-compose.test.yml up -d")
+        message = "MongoDB test service is unavailable; start it with docker compose -f docker-compose.test.yml up -d"
+        if configured:
+            pytest.fail(f"{message} (MONGO_TEST_URI={uri})", pytrace=False)
+        pytest.skip(message)
     finally:
         client.close()
     return uri
+
+
+@pytest.fixture
+def mongo_uri() -> str:
+    """The test MongoDB URI: fails when it is configured but unreachable, skips when it is not configured."""
+    return resolve_mongo_uri()
