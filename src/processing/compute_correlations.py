@@ -30,6 +30,7 @@ OBSERVATION_CAVEAT = (
 
 
 def parse_args() -> argparse.Namespace:
+    """Read the command-line options (Gold input and the four analytics outputs, --dry-run)."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--input", type=Path, default=DEFAULT_SOURCE, help="Gold monthly county statistics Parquet directory")
     parser.add_argument("--correlations-output", type=Path, default=DEFAULT_CORRELATIONS)
@@ -304,6 +305,7 @@ def run_analytics(
 
 
 def main() -> None:
+    """Run the Gold analytics (correlations, trends, seasonal patterns and metadata)."""
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     args = parse_args()
     run_analytics(

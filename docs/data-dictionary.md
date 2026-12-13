@@ -2,6 +2,23 @@
 
 This document describes the fields written by the current Bronze, Silver, and Gold processing stages. Source CSV fields are preserved where stated; generated data files are not checked in.
 
+## Layers at a glance
+
+| Layer | Dataset | Path (under `data/`) | Grain | Written by |
+| --- | --- | --- | --- | --- |
+| Raw | iNaturalist observations | `raw/Parnassius_obs_cleaned.csv` | One sighting | Source file (checked in) |
+| Raw | Copernicus temperatures | `raw/Romania_County_Monthly_Temperatures_2000_2026.csv` | One county, all months in wide columns | Source file (checked in) |
+| Bronze | Observations | `bronze/observations/` | One sighting | `ingest-observations` |
+| Bronze | Temperatures | `bronze/temperatures/` | One county, all months in wide columns | `ingest-temperatures` |
+| Silver | Observations | `silver/observations/` | One unique sighting | `silver-observations` |
+| Silver | Temperatures | `silver/temperatures/` | One county and month | `silver-temperatures` |
+| Gold | Monthly county statistics | `gold/monthly_county_stats/` | One county and month | `gold-monthly-statistics` |
+| Gold | Correlations, trends, seasonal patterns, metadata | `gold/correlations/`, `gold/trends/`, `gold/seasonal_patterns/`, `gold/analytics_metadata.json` | One group, county-year or calendar month | `gold-analytics` |
+| Serving | MongoDB collections | MongoDB database `bigdata` | See [MongoDB schema](mongodb-schema.md) | `gold-to-mongodb` and the streaming job |
+| Stream | Rejected Kafka messages | `bronze/dead_letters/streaming/` | One rejected message | Streaming job |
+
+Each layer keeps the fields of the previous one that are still meaningful and adds validation flags or derived values.
+
 ## Bronze: observations
 
 Written to `data/bronze/observations/` from `Parnassius_obs_cleaned.csv`. CSV values are initially read as strings unless explicitly converted below.
@@ -116,6 +133,41 @@ Written to `data/gold/monthly_county_stats/`, partitioned by `year`. Grain: one 
 | `total_observations` | long | Sum of county-month observation counts for the month. |
 | `county_month_records` | long | Number of county-month rows contributing to the summary. |
 | `is_peak_month` | boolean | True for the month(s) with the largest mean observation count. |
+
+### Analytics metadata (`data/gold/analytics_metadata.json`)
+
+A JSON document written next to the correlation, trend and seasonal outputs, so that the numbers carry their own method description.
+
+| Key | Type | Description |
+| --- | --- | --- |
+| `generated_at_utc` | string | ISO-8601 time at which the analytics job wrote the files. |
+| `source` | string | Absolute path of the Gold monthly statistics that were read. |
+| `correlation_method` | string | Pearson product-moment correlation with a two-sided p-value. |
+| `anomaly_definition` | string | How `temperature_anomaly` is calculated. |
+| `anomaly_correlation_purpose` | string | Why `anomaly_pearson_r` is reported next to `pearson_r`. |
+| `p_value_null_when_sample_size_below` | integer | Smallest sample size that gets a p-value (3). |
+| `small_sample_threshold` | integer | Sample size below which `small_sample` is true (10). |
+| `small_sample_definition` | string | What `sample_size` and `months_with_observations` count. |
+| `undefined_correlation` | string | When `pearson_r` and `p_value` are null. |
+| `caveat` | string | Reminder that observation counts are reported sightings, not abundance. |
+
+## Streaming: dead-letter records
+
+Written to `data/bronze/dead_letters/streaming/batch_id=<n>/` as Parquet, one directory per Spark micro-batch that rejected at least one message. A message is rejected when it is not valid JSON, lacks a required field, has an invalid date, has a county outside the canonical list, or has coordinates outside the broad Romania bounds. Rewriting a batch replaces its directory, so a retried micro-batch does not duplicate records.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `topic` | string | Kafka topic the message came from. |
+| `partition` | integer | Kafka partition. |
+| `offset` | long | Kafka offset within the partition. |
+| `raw_value` | string | The message value exactly as received. |
+| `invalid_reason` | string | Why the message was rejected (`invalid JSON message`, or the list of failed field checks). |
+| `processed_at` | timestamp | When the streaming job rejected the message. |
+| `stream_batch_id` | long | Spark micro-batch number. |
+
+## Streaming: Kafka event
+
+Accepted messages have the fields `id`, `observed_on`, `latitude`, `longitude`, `county`, `timestamp` and `source`, defined in the [Kafka event contract](data-model.md#kafka-event-contract-current-implementation). After validation the streaming job writes them to the MongoDB `observations` collection with the same field names as the batch documents (`id` becomes `observation_id`) and adds the real-time fields `timestamp`, `associated_temperature`, `realtime_counted` and `realtime_batch_key`.
 
 ## MongoDB naming
 

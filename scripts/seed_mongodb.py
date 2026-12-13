@@ -17,12 +17,14 @@ COLLECTIONS = ("observations", "monthly_statistics", "correlations")
 
 
 def parse_args() -> argparse.Namespace:
+    """Read the command-line options (--force)."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--force", action="store_true", help="reload bundled datasets even if MongoDB has data")
     return parser.parse_args()
 
 
 def main() -> None:
+    """Seed MongoDB with the bundled batch data unless every collection already has documents (or --force is given)."""
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     args = parse_args()
     uri = os.getenv("MONGO_URI", "mongodb://mongodb:27017")

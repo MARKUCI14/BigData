@@ -9,8 +9,8 @@ This documentation defines the Clouded Apollo analytics platform, explains how i
 | [Runbook](runbook.md) | Starting, checking, reloading, streaming, testing, resetting, and troubleshooting the local platform |
 | [System architecture](architecture/system-overview.md) | Components, data flows, and the known gap between the target stream and current code |
 | [Data model](data-model.md) | Historical records, Kafka events, analytical outputs, and MongoDB collections |
-| [Architecture diagrams](architecture-diagram.md) | Batch and streaming flow diagrams |
-| [Data dictionary](data-dictionary.md) | Field definitions across Bronze, Silver, and Gold |
+| [Architecture diagrams](architecture-diagram.md) | End-to-end, streaming, batch-stage, Docker Compose and serving-store diagrams |
+| [Data dictionary](data-dictionary.md) | Field definitions across Bronze, Silver, and Gold, the analytics metadata and the streaming dead-letter records |
 | [Data notes](data-notes.md) | How the correlations, trends and seasonal patterns are computed, and what they can and cannot show |
 | [MongoDB schema](mongodb-schema.md) | Serving collections, document fields, writers, and indexes |
 | [Presentation notes](presentation-notes.md) | Five-minute outline, demo sequence, and anticipated questions |
@@ -34,5 +34,5 @@ This documentation defines the Clouded Apollo analytics platform, explains how i
 
 The Docker Compose stack, batch seed, streaming consumer, and dashboard pages are implemented. The batch pipeline and the Kafka → Spark → MongoDB stream were verified in isolated containers with the project's Spark image; a full `docker compose up` should still be rehearsed on the presentation machine. The Kafka stream currently carries butterfly observations; the proposal's weather-event stream remains an architecture gap.
 
-For project setup, team details, data sources, pipeline stages, and limitations, see the [main README](../README.md). The [architecture diagrams](architecture-diagram.md) and [data dictionary](data-dictionary.md) provide the system flow and processing-layer field definitions.
+For project setup, team details, data sources, pipeline stages, dashboard screenshots and limitations, see the [main README](../README.md); the limitations are also listed in [Architecture.md](../Architecture.md#known-limitations). The [architecture diagrams](architecture-diagram.md) and [data dictionary](data-dictionary.md) provide the system flow and processing-layer field definitions.
 

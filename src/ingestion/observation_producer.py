@@ -29,6 +29,7 @@ RETRY_DELAY_SECONDS = 2
 
 
 def parse_args() -> argparse.Namespace:
+    """Read and validate the command-line options (mode, delay, count, broker, topic, input CSV)."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--mode", choices=("replay", "synthetic"), default="replay")
     parser.add_argument("--delay", type=float, default=2.0, help="Seconds between messages")
@@ -68,6 +69,7 @@ def load_replay_observations(source: Path) -> list[dict[str, object]]:
             except (TypeError, ValueError):
                 LOGGER.warning("Skipping row %d with an invalid id or coordinate", row_number)
                 continue
+            # Blank counties are sent as "Unknown".
             county = (row.get(COUNTY_COLUMN) or "").strip() or "Unknown"
             observed_on = (row.get("observed_on") or "").strip()
             observations.append(
@@ -101,6 +103,7 @@ def load_known_counties(source: Path) -> list[str]:
 
 def replay_messages(observations: list[dict[str, object]], count: int | None) -> Iterator[dict[str, object]]:
     """Yield the requested number of timestamped replay messages."""
+    # Without --count replay each record once; with --count loop over the file until that many are sent.
     limit = len(observations) if count is None else count
     records = observations if count is None else cycle(observations)
     for observation in records:
@@ -120,6 +123,7 @@ def synthetic_messages(
     sent = 0
     used_ids: set[int] = set()
     while count is None or sent < count:
+        # Nanosecond clock values are unique ids that cannot collide with the historical ids.
         observation_id = time.time_ns()
         while observation_id in used_ids:
             observation_id += 1
@@ -127,6 +131,7 @@ def synthetic_messages(
         yield {
             "id": observation_id,
             "observed_on": date.today().isoformat(),
+            # Random points inside Romania's bounding box (Silver validates 43.5-48.5 and 20.0-30.5).
             "latitude": round(generator.uniform(43.6, 48.3), 6),
             "longitude": round(generator.uniform(20.2, 29.7), 6),
             "county": generator.choice(counties),
@@ -142,6 +147,7 @@ def create_producer(broker: str) -> KafkaProducer:
         bootstrap_servers=broker,
         value_serializer=lambda value: json.dumps(value, ensure_ascii=False).encode("utf-8"),
         key_serializer=lambda key: key.encode("utf-8") if key else None,
+        # Wait for all in-sync replicas, so an accepted message is not lost.
         acks="all",
         retries=5,
         request_timeout_ms=15000,
@@ -170,10 +176,12 @@ def connect_with_retries(broker: str) -> KafkaProducer:
 
 def publish_message(producer: KafkaProducer, topic: str, message: dict[str, object]) -> None:
     """Send and wait for broker acknowledgment, using county as the key."""
+    # Keyed by county: events of one county stay in one partition and in order.
     producer.send(topic, key=str(message["county"]), value=message).get(timeout=30)
 
 
 def main() -> None:
+    """Build the replay or synthetic message stream and publish it to Kafka until it ends or the user interrupts."""
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     args = parse_args()
     try:
@@ -195,6 +203,7 @@ def main() -> None:
                     message["county"],
                     message["timestamp"],
                 )
+                # Pause between messages, but not after the last one.
                 if args.delay and (args.count is None or sent < args.count):
                     time.sleep(args.delay)
             producer.flush()

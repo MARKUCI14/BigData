@@ -13,6 +13,7 @@ from kafka.errors import NoBrokersAvailable
 
 
 def main():
+    """Subscribe to the topic from the earliest offset and print every message until interrupted."""
     broker = os.getenv("KAFKA_BROKER", "localhost:9092")
     topic = os.getenv("KAFKA_TOPIC", "butterfly-observations")
 

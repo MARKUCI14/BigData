@@ -25,6 +25,7 @@ DEFAULT_BATCH_SIZE = 500
 
 
 def parse_args() -> argparse.Namespace:
+    """Read the command-line options (input paths, MongoDB URI and database, batch size, --dry-run)."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--observations", type=Path, default=DEFAULT_OBSERVATIONS)
     parser.add_argument("--monthly-statistics", type=Path, default=DEFAULT_MONTHLY_STATISTICS)
@@ -37,6 +38,7 @@ def parse_args() -> argparse.Namespace:
 
 
 def _as_mongo_datetime(value: date | datetime | None) -> datetime | None:
+    """Return a timezone-aware UTC datetime; a naive datetime is taken as UTC and a date becomes midnight UTC."""
     if value is None:
         return None
     if isinstance(value, datetime):
@@ -74,6 +76,7 @@ def _write_batches(collection, operations: Iterable[object], batch_size: int) ->
             inserted += result.upserted_count
             updated += result.modified_count
             processed += len(batch)
+            # Start the next batch; bounded batches keep memory use constant for large inputs.
             batch.clear()
     if batch:
         result = collection.bulk_write(batch, ordered=False)
@@ -102,6 +105,7 @@ def _observation_operations(rows, batch_loaded_at: datetime):
             "source": "batch",
             "batch_loaded_at": batch_loaded_at,
         }
+        # UpdateOne with $set keeps fields written by the streaming job (for example realtime_counted) on the same document.
         yield UpdateOne(
             {"observation_id": document["observation_id"]},
             {"$set": document},
@@ -129,6 +133,7 @@ def _monthly_operations(rows, correlation_by_county: dict[str, float | None], ba
             "correlation_coefficient": correlation_by_county.get(county),
             "batch_loaded_at": batch_loaded_at,
         }
+        # ReplaceOne: monthly documents are owned by the batch job, so the whole document is rewritten.
         yield ReplaceOne(
             {"county": county, "year": year, "month": month},
             document,
@@ -184,6 +189,7 @@ def run_load(
     client = None
     try:
         client = MongoClient(uri, serverSelectionTimeoutMS=5000)
+        # Fail early, before any Spark work, when MongoDB cannot be reached.
         client.admin.command("ping")
         if dry_run:
             counts = {
@@ -201,6 +207,7 @@ def run_load(
         monthly_collection = database["monthly_statistics"]
         correlations_collection = database["correlations"]
 
+        # Unique indexes make the upserts idempotent: a re-run updates documents instead of duplicating them.
         observations_collection.create_index("observation_id", unique=True, name="idx_observation_id_unique")
         monthly_collection.create_index(
             [("county", 1), ("year", 1), ("month", 1)],
@@ -216,6 +223,7 @@ def run_load(
         observations = session.read.parquet(str(observations_path))
         monthly = session.read.parquet(str(monthly_statistics_path))
         correlations = session.read.parquet(str(correlations_path))
+        # County-level Pearson r, copied onto every monthly document of that county.
         correlation_by_county = {
             row["group_value"]: float(row["pearson_r"])
             for row in correlations.filter(
@@ -228,6 +236,7 @@ def run_load(
             _observation_operations(observations.toLocalIterator(), batch_loaded_at),
             batch_size,
         )
+        # After a successful load, remove batch documents left from older loads. Streaming documents (source "stream") are kept.
         observation_cleanup = (
             observations_collection.delete_many(
                 {"source": {"$ne": "stream"}, "batch_loaded_at": {"$ne": batch_loaded_at}}
@@ -291,6 +300,7 @@ def run_load(
 
 
 def main() -> None:
+    """Load the Silver and Gold data into MongoDB with the command-line options."""
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     args = parse_args()
     run_load(

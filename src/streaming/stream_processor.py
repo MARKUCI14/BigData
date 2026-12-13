@@ -79,6 +79,7 @@ def load_or_create_stream_run_id(checkpoint_path: Path) -> str:
 
 
 def parse_args() -> argparse.Namespace:
+    """Read the command-line options (Kafka broker and topic, MongoDB, checkpoint, dead-letter and mapping paths, trigger interval)."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--kafka-broker", default=os.getenv("KAFKA_BROKER", DEFAULT_KAFKA_BROKER))
     parser.add_argument("--topic", default=os.getenv("KAFKA_TOPIC", DEFAULT_TOPIC))
@@ -257,6 +258,7 @@ def process_micro_batch(
 
 
 def main() -> None:
+    """Start the Kafka to MongoDB streaming query and wait until it ends."""
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
     args = parse_args()
     aliases, canonical = load_county_mapping(args.mapping.resolve())

@@ -142,6 +142,7 @@ def describe_partial_years(partial: dict[int, int]) -> str:
 
 
 def heatmap_figure(matrix: pd.DataFrame) -> go.Figure:
+    """Draw the county by calendar-month heatmap of average temperature."""
     figure = go.Figure(go.Heatmap(
         z=matrix.values, x=MONTH_NAMES, y=matrix.index.tolist(), colorscale="RdYlBu_r",
         colorbar={"title": UNIT}, hovertemplate=f"%{{y}}<br>%{{x}}: %{{z:.1f}} {UNIT}<extra></extra>"))
@@ -152,6 +153,7 @@ def heatmap_figure(matrix: pd.DataFrame) -> go.Figure:
 
 
 def evolution_figure(yearly: pd.DataFrame, show_national: bool) -> go.Figure:
+    """Draw the yearly average temperature per county, with an optional national mean line."""
     figure = px.line(yearly, x="year", y="avg_temperature", color="county", markers=not show_national,
                      title=f"Temperature Evolution Over Time ({UNIT})",
                      labels={"year": "Year", "avg_temperature": f"Average temperature ({UNIT})", "county": "County"})
@@ -167,6 +169,7 @@ def evolution_figure(yearly: pd.DataFrame, show_national: bool) -> go.Figure:
 
 
 def seasonal_figure(pattern: pd.DataFrame) -> go.Figure:
+    """Draw the monthly mean temperature with the band between the coldest and the warmest year."""
     figure = go.Figure()
     figure.add_trace(go.Scatter(x=pattern["Month"], y=pattern["maximum"], mode="lines", line={"width": 0},
                                 showlegend=False, hoverinfo="skip"))
@@ -182,6 +185,7 @@ def seasonal_figure(pattern: pd.DataFrame) -> go.Figure:
 
 
 def distribution_figure(yearly: pd.DataFrame) -> go.Figure:
+    """Draw one box of yearly mean temperatures per county, in the order of county_distribution_order."""
     order = county_distribution_order(yearly)
     figure = px.box(yearly, x="county", y="avg_temperature", color="county", points="outliers",
                     category_orders={"county": order}, title=f"County Temperature Comparison ({UNIT})",
@@ -213,6 +217,7 @@ def trend_figure(yearly: pd.DataFrame, counties: list[str]) -> tuple[go.Figure, 
 
 
 def describe_slopes(slopes: dict[str, float | None]) -> str:
+    """Format the per-county trend slopes (°C per year) as a comma-separated string, skipping missing slopes."""
     parts = [f"{county} {slope:+.2f}" for county, slope in sorted(slopes.items()) if slope is not None]
     return ", ".join(parts)
 

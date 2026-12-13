@@ -946,7 +946,7 @@ Write complete project documentation covering setup, architecture, usage, and re
 
 #### Acceptance Criteria
 
-- [ ] Update `README.md` to include:
+- [x] Update `README.md` to include:
   1. **Project Overview** — Title, research question, team members
   2. **Architecture Diagram** — Embedded Mermaid or image diagram showing the full data flow
   3. **Technology Stack** — Table of technologies with versions and purposes
@@ -966,9 +966,9 @@ Write complete project documentation covering setup, architecture, usage, and re
   9. **Dashboard Screenshots** — Screenshots of each dashboard page
   10. **Known Limitations** — As documented in Architecture.md
   11. **Bibliography** — Academic references from ProjectProposal.md
-- [ ] Create `docs/architecture-diagram.md` with a detailed Mermaid diagram
-- [ ] Create `docs/data-dictionary.md` documenting all fields across Bronze, Silver, and Gold layers
-- [ ] Ensure all source files have docstrings and inline comments
+- [x] Create `docs/architecture-diagram.md` with a detailed Mermaid diagram
+- [x] Create `docs/data-dictionary.md` documenting all fields across Bronze, Silver, and Gold layers
+- [x] Ensure all source files have docstrings and inline comments
 
 ---
 

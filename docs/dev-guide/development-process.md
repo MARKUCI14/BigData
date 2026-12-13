@@ -103,6 +103,6 @@ When a milestone is ready, open a PR from `develop` into `main`. Review the mile
 
 - The Spark master and worker are configured from the Apache-published `apache/spark:3.5.3-python3` image. Rebuild with `docker compose up --build` and confirm the services start before reporting Docker-based acceptance checks as passed.
 - Compose seeds the batch data through `mongodb-seed` and runs the streaming consumer as `spark-streaming`. The [runbook](../runbook.md) lists the operational commands.
-- Run the full test suite with `docker compose -f docker-compose.test.yml run --rm tests` before opening a PR and record the result in the PR template. GitHub Actions runs the same suite on pushes and pull requests.
+- Run the full test suite with `docker compose -f docker-compose.test.yml run --rm tests` before opening a PR and record the result in the PR template. The GitHub Actions workflow that runs the same suite is currently disabled, so the local run is the check.
 - The proposal's live source is weather data, while the current Kafka code streams butterfly observations. PRs touching streaming should state which contract they implement and whether they close this architecture gap.
 

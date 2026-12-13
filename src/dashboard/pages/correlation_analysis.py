@@ -123,14 +123,17 @@ def strength_label(r: float | None) -> str:
 
 
 def format_interval(low: float | None, high: float | None) -> str:
+    """Format a confidence interval as "low to high", or an empty string when either bound is missing."""
     return "" if low is None or high is None else f"{low:.3f} to {high:.3f}"
 
 
 def _county_months(count: int) -> str:
+    """Return a count with its unit, for example "1 county-month" or "3 county-months"."""
     return f"{count} county-month" + ("" if count == 1 else "s")
 
 
 def _row_note(sample: int, with_sightings: int) -> str:
+    """Explain in words why a coefficient row is weakly supported (too few pairs or few or no sightings), or return an empty string."""
     if sample < MIN_PAIRS:
         return f"Fewer than {MIN_PAIRS} pairs"
     if with_sightings == 0:
@@ -182,6 +185,7 @@ def interpretation(overall: pd.Series, sightings: int) -> list[str]:
         return ["There are too few paired values, or one variable is constant, so Pearson correlation is undefined."]
 
     def describe(measure: str, suffix: str) -> str:
+        """Return one sentence with the coefficient, its confidence interval, the p-value and the strength label."""
         interval = overall[f"95% CI ({suffix})"]
         interval_text = f", 95% CI {interval}" if interval else ""
         return (f"{measure}: r = {overall[f'Pearson r ({suffix})']:.3f}{interval_text}, "
@@ -234,6 +238,7 @@ def top_counties(frame: pd.DataFrame, limit: int = COMPARISON_MAX) -> list[str]:
 
 
 def county_seasonal_data(frame: pd.DataFrame, counties: list[str]) -> dict[str, pd.DataFrame]:
+    """Build the seasonal observation and temperature table of each selected county."""
     return {county: seasonal_overlay_data(frame[frame["county"] == county]) for county in counties}
 
 
@@ -269,6 +274,7 @@ def scatter_figure(frame: pd.DataFrame, x_column: str, measure_label: str,
 
 
 def overlay_figure(seasonal: pd.DataFrame) -> go.Figure:
+    """Draw average observations (left axis) and average temperature (right axis) by calendar month."""
     figure = make_subplots(specs=[[{"secondary_y": True}]])
     figure.add_trace(go.Scatter(x=seasonal["Month"], y=seasonal["average_observations"],
                                 mode="lines+markers", name="Average observations"), secondary_y=False)

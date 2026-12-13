@@ -49,6 +49,7 @@ class OptionalStageSkipped(Exception):
 
 @dataclass(frozen=True)
 class PipelineStage:
+    """One pipeline step: its name, group, the action to run, its output paths (to tell if it is up to date) and its dependencies."""
     name: str
     group: str
     action: Callable[[], object]
@@ -57,6 +58,7 @@ class PipelineStage:
 
 
 def parse_args() -> argparse.Namespace:
+    """Read the command-line options (--stages, --force, --continue-on-error, --dry-run)."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--stages",
@@ -80,6 +82,7 @@ def _load_mongodb_stage(spark: SparkSession, dry_run: bool = False) -> object:
         raise
     entrypoint = getattr(loader, "run_load", None)
     if entrypoint is not None:
+        # Share the pipeline's Spark session instead of starting a second one.
         return entrypoint(spark=spark, dry_run=dry_run)
     main = getattr(loader, "main", None)
     if main is None:
@@ -196,15 +199,19 @@ def _outputs_are_current(
     output was completed after them, for example by an earlier ``--stages ingest`` run
     or by a run that failed before this stage wrote its outputs.
     """
+    # Never reuse outputs on --force or --dry-run, and a stage without outputs (the MongoDB load) always runs.
     if force or dry_run or not stage.outputs:
         return False
+    # A dependency was rebuilt in this run, so this stage's old output is stale.
     if any(results.get(dependency) == "SUCCESS" for dependency in stage.dependencies):
         return False
     if not all(path.exists() for path in stage.outputs):
         return False
     upstream = [path for dependency in stage.dependencies for path in by_name[dependency].outputs if path.exists()]
+    # No upstream output to compare with, so the existing output is accepted.
     if not upstream:
         return True
+    # Current only if the oldest output of this stage is not older than the newest upstream output.
     return min(_build_time(path) for path in stage.outputs) >= max(_build_time(path) for path in upstream)
 
 
@@ -235,6 +242,7 @@ def _execute_stage(
 
 
 def _is_failure(status: str) -> bool:
+    """Return True for a FAILED or BLOCKED stage status."""
     return status.startswith(("FAILED", "BLOCKED"))
 
 
@@ -255,6 +263,7 @@ def run_pipeline(
     if definitions is None:
         definitions = build_stages(spark, dry_run)
     by_name = {stage.name: stage for stage in definitions}
+    # The "all" group runs every stage, any other group only its own stages.
     selected = [stage for stage in definitions if stages == "all" or stage.group == stages]
     results: dict[str, str] = {}
     stop_after_failure = False
@@ -277,6 +286,7 @@ def run_pipeline(
             time.perf_counter() - started,
             results[stage.name],
         )
+        # Without --continue-on-error the first failure or block stops the remaining stages.
         if _is_failure(results[stage.name]) and not continue_on_error:
             stop_after_failure = True
 
@@ -294,11 +304,13 @@ def run_pipeline(
 
 
 def main() -> None:
+    """Run the selected stages in a Spark session and exit with status 1 if any stage failed or was blocked."""
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
     args = parse_args()
     spark = SparkSession.builder.appName("Clouded Apollo batch pipeline").getOrCreate()
     try:
         statuses = run_pipeline(spark, args.stages, args.force, args.continue_on_error, args.dry_run)
+        # A non-zero exit code lets scripts and the seed job detect a failed pipeline.
         if any(status.startswith(("FAILED", "BLOCKED")) for status in statuses.values()):
             sys.exit(1)
     finally:

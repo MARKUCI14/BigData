@@ -12,6 +12,7 @@ from pymongo.errors import ConnectionFailure
 
 
 def main():
+    """Connect to MongoDB, print each collection with its document count and exit with status 1 if the server is unreachable."""
     uri = os.getenv("MONGO_URI", "mongodb://localhost:27017")
     database = os.getenv("MONGO_DATABASE", "bigdata")
 
