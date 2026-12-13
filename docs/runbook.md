@@ -84,6 +84,20 @@ docker compose -f docker-compose.test.yml run --rm tests
 
 This builds a Python 3.11 + Java 17 image, starts a separate MongoDB on port 27018, and runs the whole suite. Pass pytest arguments after `tests`, for example `tests/test_stream_processor.py -q`. Add `--build` after changing a requirements file.
 
+### What the unit tests cover
+
+`pytest.ini` sets `testpaths = tests`, the repository root as the import path and the `integration` marker. The Spark tests use `master("local[*]")` through the `spark` fixture in `tests/conftest.py`, which also provides small synthetic datasets: `county_mapping_file` and `write_parquet`. The full suite takes about 2.5 minutes.
+
+| File | What it pins down |
+| --- | --- |
+| `tests/test_ingestion.py` | Reading the observations CSV, the required columns, the metadata columns (`ingestion_timestamp`, `source_file`, `data_source`, `year`), accepted and skipped date shapes, empty and blank counties, and a header-only file. |
+| `tests/test_bronze_to_silver.py` | County standardization (case, whitespace, cedilla spellings, unknown names), coordinate validation at and beyond the bounding box edges, duplicate removal (which row wins, null ids), date parsing and year, month and day extraction. |
+| `tests/test_silver_to_gold.py` | Observation counts per county-month, the left join with temperatures, anomalies and the temperature categories at their boundaries. |
+| `tests/test_correlations.py` | Pearson r against known values, undefined results for constant or tiny samples, and the p-value against the Student t distribution from n = 3 to very large samples. |
+| `tests/test_mongodb_client.py` | The type each query method returns, the filters, empty results, pooling and retries. |
+
+The temperature ingestion and Silver steps are covered by `tests/test_ingest_temperatures.py` and `tests/test_bronze_to_silver_temperatures.py`.
+
 ## 6. Stop and reset
 
 | Goal | Command |

@@ -14,6 +14,8 @@ PROJECT_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_SOURCE = PROJECT_ROOT / "data" / "raw" / "Parnassius_obs_cleaned.csv"
 DEFAULT_DESTINATION = PROJECT_ROOT / "data" / "bronze" / "observations"
 REQUIRED_COLUMNS = {"id", "observed_on", "latitude", "longitude", "place_county_name"}
+# A date written YYYY-MM-DD, optionally followed by a time after "T" or a space.
+ISO_DATE_PREFIX = r"^\d{4}-\d{2}-\d{2}([T ].*)?$"
 
 
 def parse_args() -> argparse.Namespace:
@@ -40,8 +42,14 @@ def ingest_observations(
         raise ValueError(f"CSV is missing required columns: {', '.join(sorted(missing))}")
 
     total_read = raw.count()
+    # Only a value that starts with YYYY-MM-DD (alone or followed by a time) is parsed. Spark's strict parser
+    # raises, and stops the whole job, on other shapes such as "2022-4-2"; those rows are skipped instead.
+    observed_text = F.trim(F.col("observed_on"))
     cleaned = (
-        raw.withColumn("observed_on", F.to_date(F.trim(F.col("observed_on")), "yyyy-MM-dd"))
+        raw.withColumn(
+            "observed_on",
+            F.when(observed_text.rlike(ISO_DATE_PREFIX), F.to_date(F.substring(observed_text, 1, 10), "yyyy-MM-dd")),
+        )
         .withColumn(
             "county",
             F.when(

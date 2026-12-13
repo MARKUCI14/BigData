@@ -74,3 +74,74 @@ def test_rerun_replaces_existing_bronze_output(spark, tmp_path):
     assert ingest_observations(spark, source, destination) == (1, 1)
     assert {p.name for p in destination.glob("year=*")} == {"year=2023"}
     assert [row.id for row in spark.read.parquet(str(destination)).collect()] == ["3"]
+
+
+HEADER = "id,observed_on,latitude,longitude,place_county_name\n"
+
+
+def _csv(tmp_path, body, header=HEADER):
+    source = tmp_path / "observations.csv"
+    source.write_text(header + body, encoding="utf-8")
+    return source
+
+
+def _bronze(spark, destination):
+    return {row.id: row for row in spark.read.parquet(str(destination)).collect()}
+
+
+def test_a_missing_source_file_is_reported(spark, tmp_path):
+    with pytest.raises(FileNotFoundError, match="Observation CSV not found"):
+        ingest_observations(spark, tmp_path / "absent.csv", tmp_path / "bronze")
+
+
+def test_a_header_only_file_ingests_nothing(spark, tmp_path):
+    destination = tmp_path / "bronze"
+    assert ingest_observations(spark, _csv(tmp_path, ""), destination) == (0, 0)
+    assert not list(destination.glob("year=*"))
+
+
+@pytest.mark.parametrize("value", ["2022-05-10", " 2022-05-10 ", "2022-05-10T10:30:00", "2022-05-10 10:30:00",
+                                   "2022-05-10T10:30:00Z"])
+def test_dates_that_start_with_a_calendar_day_are_kept_as_that_day(spark, tmp_path, value):
+    source = _csv(tmp_path, f'1,"{value}",45.2,25.1,Cluj\n')
+    destination = tmp_path / "bronze"
+
+    assert ingest_observations(spark, source, destination) == (1, 1)
+    assert str(_bronze(spark, destination)["1"].observed_on) == "2022-05-10"
+
+
+@pytest.mark.parametrize("value", ["2022-4-2", "10/05/2022", "2022-02-30", "2021-02-29", "2022-13-01",
+                                   "not-a-date", "20220510", ""])
+def test_other_dates_are_skipped_without_stopping_the_run(spark, tmp_path, value):
+    source = _csv(tmp_path, f'1,"{value}",45.2,25.1,Cluj\n2,2022-05-10,45.2,25.1,Cluj\n')
+    destination = tmp_path / "bronze"
+
+    assert ingest_observations(spark, source, destination) == (2, 1)
+    assert set(_bronze(spark, destination)) == {"2"}
+
+
+def test_county_names_are_trimmed_and_blank_ones_become_unknown(spark, tmp_path):
+    source = _csv(tmp_path, "1,2022-05-10,45.2,25.1,  Cluj \n2,2022-05-10,45.2,25.1,   \n3,2022-05-10,45.2,25.1,\n")
+    destination = tmp_path / "bronze"
+
+    assert ingest_observations(spark, source, destination) == (3, 3)
+    assert {row_id: row.county for row_id, row in _bronze(spark, destination).items()} == {
+        "1": "Cluj", "2": "Unknown", "3": "Unknown"}
+
+
+def test_bronze_keeps_the_source_text_duplicates_and_extra_columns(spark, tmp_path):
+    source = _csv(tmp_path, "1,2022-05-10,abc,25.1,Cluj,research\n1,2022-05-10,45.2,25.1,Cluj,casual\n",
+                  header=HEADER.rstrip("\n") + ",quality_grade\n")
+    destination = tmp_path / "bronze"
+
+    assert ingest_observations(spark, source, destination) == (2, 2)  # de-duplication belongs to Silver
+    frame = spark.read.parquet(str(destination))
+    assert "quality_grade" in frame.columns
+    assert dict(frame.dtypes)["latitude"] == "string"
+    assert sorted(row.latitude for row in frame.collect()) == ["45.2", "abc"]  # validation belongs to Silver
+
+
+def test_a_file_where_every_date_is_bad_writes_no_rows(spark, tmp_path):
+    destination = tmp_path / "bronze"
+    assert ingest_observations(spark, _csv(tmp_path, "1,bad,45.2,25.1,Cluj\n"), destination) == (1, 0)
+    assert not list(destination.glob("year=*"))
