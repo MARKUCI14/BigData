@@ -72,7 +72,7 @@ python src/ingestion/observation_producer.py --mode synthetic --count 5
 - `synthetic` sends random observations dated today; without `--count` it runs until interrupted.
 - The broker defaults to `KAFKA_BROKER` or `localhost:9092`.
 
-Within one trigger interval (10 seconds) the events appear on the dashboard's Real-Time Monitoring page. Each observation ID is counted once in `realtime_statistics`, even if it is replayed again later.
+Within one trigger interval (10 seconds) the events appear on the dashboard's Real-Time Monitoring page; in a rehearsal, ten replayed events were all in MongoDB 20 seconds after the producer started. Each observation ID is counted once in `realtime_statistics`, even if it is replayed again later, so a second replay of the same rows changes nothing. Use `--mode synthetic` for new IDs, or reset the real-time state as described in the [presentation notes](presentation-notes.md#repeating-the-demo). The step-by-step demo for the presentation is in the [presentation notes](presentation-notes.md#live-demo).
 
 Rejected events are written to `data/bronze/dead_letters/streaming/batch_id=<N>/` as Parquet with the Kafka topic, partition, offset, raw value, and `invalid_reason`.
 
@@ -127,6 +127,7 @@ The streaming checkpoint stores the Kafka offsets and the Spark settings of the 
 | Symptom | Cause | Action |
 | --- | --- | --- |
 | `kafka` exits with `InconsistentClusterIdException: The Cluster ID ... doesn't match stored clusterId` | ZooKeeper state was lost (before ZooKeeper had volumes, every recreated container got a new cluster ID) while `bigdata-kafka-data` kept the old ID | Reset the Kafka cluster as in [Stop and reset](#6-stop-and-reset). The topic metadata is already gone with the old ZooKeeper state, so the retained events cannot be recovered; MongoDB is not affected. |
+| `kafka` exits right after ZooKeeper was restarted, with `NodeExistsException` for `/brokers/ids/1` in `docker logs kafka` | ZooKeeper still holds the previous broker's session and has not expired it yet | Wait about 20 seconds, then `docker compose up -d --no-deps kafka kafka-init`. |
 | `spark-streaming` stops with `NoSuchMethodError ... RowEncoder$.apply` | MongoDB Spark connector older than 10.3 on Spark 3.5 | Use `mongo-spark-connector_2.12:10.4.0` as configured in `config/spark-defaults.conf`. |
 | `spark-submit` fails with `FileNotFoundException: /home/spark/.ivy2/...` | The `apache/spark` image has no home directory for the `spark` user | Keep `spark.jars.ivy /tmp/.ivy2` in `config/spark-defaults.conf`. |
 | The producer fails with `ImportError: cannot import name 'NoBrokersAvailable'` | kafka-python 3.x is installed | `pip install "kafka-python>=2.0.3,<3"` (as pinned in `requirements.txt`). |
