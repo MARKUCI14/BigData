@@ -17,7 +17,7 @@ This map connects the project's architecture layers to their current repository 
 | Container definitions | `docker/` | Custom Spark and Streamlit images and MongoDB initialization. |
 | Local orchestration | `docker-compose.yml` | Local Kafka, Spark, MongoDB, and dashboard services. |
 | Utility scripts | `scripts/` | Repository helper scripts, including `scripts/run_pipeline.sh`, which runs the batch pipeline through `spark-submit` inside or outside Docker. |
-| Tests | `tests/` | Unit and integration test suite. |
-| Project documentation | `docs/` | Architecture, data model, pipeline, configuration, and development guides. |
+| Tests | `tests/` | Unit and integration test suite. `tests/fixtures/` holds the small real-data slice used by the end-to-end integration test. |
+| Project documentation | `docs/` | Architecture, data model, pipeline, configuration, and development guides. `docs/assets/` holds the architecture image and the dashboard screenshots. |
 
 The proposal's weather-event stream and the currently implemented butterfly-observation stream differ. See [the system overview](../system-overview.md) for that architecture gap and the current component status.
