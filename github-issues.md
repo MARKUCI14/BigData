@@ -848,7 +848,7 @@ Build the Real-Time Monitoring page that displays live streaming observation dat
 
 #### Acceptance Criteria
 
-- [ ] Create `src/dashboard/pages/realtime_monitoring.py` with the following components:
+- [x] Create `src/dashboard/pages/realtime_monitoring.py` with the following components:
   1. **Live KPI Metrics** (auto-refreshing):
      - Total observations received (all-time)
      - Observations received in the last hour
@@ -858,8 +858,8 @@ Build the Real-Time Monitoring page that displays live streaming observation dat
   3. **Observations per County** — Bar chart updated with real-time county totals
   4. **Live Map** — Map showing recent observation locations, with new points appearing as they arrive
   5. **Stream Status Indicator** — Visual indicator (green/red) showing whether the streaming pipeline is active (based on recency of `last_updated` timestamps in `realtime_statistics`)
-- [ ] Implement auto-refresh using `st.rerun()` or `st.empty()` with configurable refresh interval (default: 10 seconds)
-- [ ] Handle gracefully the case where the streaming pipeline is not running (show "No streaming data available" message)
+- [x] Implement auto-refresh using `st.rerun()` or `st.empty()` with configurable refresh interval (default: 10 seconds)
+- [x] Handle gracefully the case where the streaming pipeline is not running (show "No streaming data available" message)
 
 #### Technical Notes
 

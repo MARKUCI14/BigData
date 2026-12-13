@@ -68,3 +68,18 @@ The page pairs every county-month's mean temperature with its number of reported
 - **Seasonal overlay:** the average sightings and the average temperature per calendar month, on two vertical axes.
 - **County comparison:** two or three counties (default: the ones with the most sightings in the selection). Each panel shows the average sightings per calendar month as bars and the mean temperature as a line, with the scales shared across panels, and a table with sample size, months with sightings, r, interval and p for each county.
 - **Limitations (expander):** an observation is not a population count, observer effort and reporting habits, correlation is not causation, pairs are not independent observations, a p-value is not an effect size, and the p-values are not corrected for repeated measurements or multiple comparisons.
+
+## Real-Time Monitoring page
+
+The page polls MongoDB: a fragment re-runs every N seconds (sidebar slider, 5–60 s, default 10), reading `realtime_statistics` and the newest streamed documents in `observations`. Streamlit cannot be pushed to, so each refresh is a new read. The time the page compares against is read once per refresh.
+
+- **Filters.** The county filter applies to the KPIs, chart, feed and map. The year filter does **not** apply: the producer replays historical sightings with the time of production as `timestamp`, so filtering on the sighting's `observed_on` would hide live events. A caption on the page says so.
+- **Status indicator.** Green when any county's `last_updated` is at most 5 minutes old, red otherwise. It always looks at every county, whatever the county filter says, because the health of the pipeline does not depend on which county you are looking at. The text gives the time since the last update. If no county has ever been updated it says so; if data exists but the stream stopped it says "no new events for N min; showing the last known data".
+- **KPIs.** *Streaming observations* is the sum of `total_observations` for the selected counties. *Received in the last hour* and *Active counties (last hour)* come from `window_counts`: a one-minute window counts while it still overlaps the last hour, so the figures are accurate to the minute, and a county is active when it has at least one event in those windows. *Latest processed event* is the newest event `timestamp` among the streamed observations of the selected counties (event time, when the producer created it); a caption gives its age.
+- **Observations per county:** the cumulative `total_observations` of each selected county as a horizontal bar chart.
+- **Recent observations:** the 20 newest streamed observations, newest first, with the columns Timestamp (UTC), County, Coordinates and Observation ID. Events without valid coordinates have an empty Coordinates cell.
+- **Map:** the same 20 events. Points that were not in the previous refresh are larger and orange, and the caption counts them (the first refresh highlights nothing). The chart keeps its pan and zoom when it is redrawn.
+- **No data:** when no county has statistics and there are no streamed observations, the page shows the red indicator and "No streaming data available. Start the Kafka producer and Spark streaming consumer." If MongoDB cannot be read during a refresh, the page shows a warning and tries again at the next refresh; a refresh against an unreachable MongoDB can take about 16 s (see [serving storage](07-serving-storage.md#reading-the-data-mongodbclient)).
+
+The data preparation is in functions that take the current time as an argument (`stream_status`, `last_hour`, `prepare_feed`, `feed_table`, `new_ids`, `map_frame`), covered by `tests/test_dashboard_realtime.py`.
+
