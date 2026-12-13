@@ -88,3 +88,28 @@ def test_rerun_replaces_existing_bronze_output(spark, tmp_path):
     ingest_temperatures(spark, source, destination)
     frame = spark.read.parquet(str(destination))
     assert [row.County for row in frame.collect()] == ["Gorj"]
+
+
+def test_duplicate_column_names_are_rejected(spark, tmp_path):
+    source = _csv(tmp_path, ",County,X2020.01,X2020.01\n1,Cluj,1.0,2.0\n")
+    with pytest.raises(ValueError, match="duplicate column names"):
+        ingest_temperatures(spark, source, tmp_path / "bronze", dry_run=True)
+
+
+def test_rows_with_a_non_numeric_index_are_still_ingested(spark, tmp_path, caplog):
+    source = _csv(tmp_path, HEADER + "x,Cluj,1.0,2.0,3.0\n2,Alba,4.0,5.0,6.0\n")
+    with caplog.at_level("WARNING"):
+        counties, first, last = ingest_temperatures(spark, source, tmp_path / "bronze")
+
+    assert (counties, first, last) == (2, "2020.01", "2020.03")
+    assert "nonnumeric index" in caplog.text
+    assert {row.County for row in spark.read.parquet(str(tmp_path / "bronze")).collect()} == {"Cluj", "Alba"}
+
+
+def test_a_row_without_a_county_is_reported_and_not_counted(spark, tmp_path, caplog):
+    source = _csv(tmp_path, HEADER + "1,Cluj,1.0,2.0,3.0\n2,,4.0,5.0,6.0\n")
+    with caplog.at_level("WARNING"):
+        counties, _, _ = ingest_temperatures(spark, source, tmp_path / "bronze", dry_run=True)
+
+    assert counties == 1
+    assert "missing county name" in caplog.text

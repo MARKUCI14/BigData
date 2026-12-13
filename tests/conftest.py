@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import os
 
 import pytest
@@ -23,6 +24,29 @@ def spark() -> SparkSession:
     session.sparkContext.setLogLevel("ERROR")
     yield session
     session.stop()
+
+
+@pytest.fixture
+def county_mapping_file(tmp_path):
+    """A small county mapping: Brașov and Cluj with their ASCII and diacritic spellings."""
+    mapping = tmp_path / "county_mapping.json"
+    mapping.write_text(json.dumps({
+        "county_mapping": {"brasov": "Brașov", "brașov": "Brașov", "cluj": "Cluj"},
+        "canonical_counties": ["Brașov", "Cluj"],
+    }), encoding="utf-8")
+    return mapping
+
+
+@pytest.fixture
+def write_parquet(spark, tmp_path):
+    """Write a small synthetic Bronze dataset: ``write(rows, schema, name="bronze")`` returns its path."""
+
+    def write(rows, schema, name="bronze"):
+        path = tmp_path / name
+        spark.createDataFrame(rows, schema).write.parquet(str(path))
+        return path
+
+    return write
 
 
 @pytest.fixture
