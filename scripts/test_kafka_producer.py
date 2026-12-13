@@ -25,6 +25,7 @@ def create_producer(broker: str) -> KafkaProducer:
 
 
 def main():
+    """Publish one sample observation to the topic and report whether the broker accepted it."""
     broker = os.getenv("KAFKA_BROKER", "localhost:9092")
     topic = os.getenv("KAFKA_TOPIC", "butterfly-observations")
 

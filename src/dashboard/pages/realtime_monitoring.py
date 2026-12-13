@@ -28,6 +28,7 @@ SEEN_KEY = "realtime_seen_ids"
 
 
 def utc_now() -> datetime:
+    """Return the current time in UTC; a separate function so tests can replace it."""
     return datetime.now(timezone.utc)
 
 
@@ -64,11 +65,13 @@ def as_statistics(raw: Any) -> list[dict[str, Any]]:
 
 
 def select_counties(statistics: list[dict[str, Any]], counties: Iterable[str] = ()) -> list[dict[str, Any]]:
+    """Keep only the statistics of the selected counties, or all of them when none is selected."""
     counties = list(counties)
     return [item for item in statistics if item.get("county") in counties] if counties else statistics
 
 
 def total_received(statistics: list[dict[str, Any]]) -> int:
+    """Sum the observations received over the given county statistics."""
     return sum(int(item.get("total_observations") or 0) for item in statistics)
 
 
@@ -102,6 +105,7 @@ def last_hour(statistics: list[dict[str, Any]], now: datetime) -> tuple[int, int
 
 
 def county_totals(statistics: list[dict[str, Any]]) -> pd.DataFrame:
+    """Build a county and observation-count table sorted by count for the bar chart."""
     rows = [{"county": item.get("county", "Unknown"), "observations": int(item.get("total_observations") or 0)}
             for item in statistics]
     return pd.DataFrame(rows, columns=["county", "observations"]).sort_values("observations", kind="stable")
@@ -130,6 +134,7 @@ def latest_event(feed: pd.DataFrame) -> datetime | None:
 
 
 def format_coordinates(latitude: Any, longitude: Any) -> str:
+    """Format a latitude and longitude with five decimals, or return an empty string when either is missing."""
     if pd.isna(latitude) or pd.isna(longitude):
         return ""
     return f"{latitude:.5f}, {longitude:.5f}"
@@ -161,6 +166,7 @@ def map_frame(feed: pd.DataFrame, fresh: set[Any]) -> pd.DataFrame:
 
 
 def map_figure(located: pd.DataFrame):
+    """Draw the map of recent streaming locations, with new arrivals larger and in a separate colour."""
     located = located.assign(size=located["Arrival"].map({NEW_LABEL: 16, EARLIER_LABEL: 9}))
     figure = px.scatter_map(
         located, lat="latitude", lon="longitude", color="Arrival", size="size", size_max=16,
@@ -200,6 +206,7 @@ def render(client: Any, filters: dict[str, Any]) -> None:
 
     @st.fragment(run_every=timedelta(seconds=refresh_seconds))
     def live_panel() -> None:
+        """Refresh the live section; a MongoDB failure is shown as a warning and the page keeps running."""
         now = utc_now()
         try:
             everything = as_statistics(client.get_realtime_stats())

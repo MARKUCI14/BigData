@@ -27,6 +27,7 @@ COMMA_BELOW_LETTERS = "șțȘȚ"
 
 
 def parse_args() -> argparse.Namespace:
+    """Read the command-line options (Bronze input, Silver output, county mapping, --dry-run)."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--input", type=Path, default=DEFAULT_SOURCE, help="Bronze temperature Parquet directory")
     parser.add_argument("--output", type=Path, default=DEFAULT_DESTINATION, help="Silver output directory")
@@ -161,6 +162,7 @@ def transform_temperatures(
 
 
 def main() -> None:
+    """Run the Bronze to Silver temperature transformation."""
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     args = parse_args()
     transform_temperatures(args.input.resolve(), args.output.resolve(), args.mapping.resolve(), args.dry_run)

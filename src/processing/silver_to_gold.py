@@ -17,6 +17,7 @@ DEFAULT_DESTINATION = PROJECT_ROOT / "data" / "gold" / "monthly_county_stats"
 
 
 def parse_args() -> argparse.Namespace:
+    """Read the command-line options (Silver inputs, Gold output, --dry-run)."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--observations", type=Path, default=DEFAULT_OBSERVATIONS, help="Silver observations Parquet directory")
     parser.add_argument("--temperatures", type=Path, default=DEFAULT_TEMPERATURES, help="Silver temperatures Parquet directory")
@@ -142,6 +143,7 @@ def run_silver_to_gold(
 
 
 def main() -> None:
+    """Run the Silver to Gold monthly statistics job."""
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     args = parse_args()
     run_silver_to_gold(

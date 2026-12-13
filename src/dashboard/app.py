@@ -9,6 +9,7 @@ from typing import Any, Callable
 
 import streamlit as st
 
+# Imports differ by launch location: from the repository root the package is src.*, in the Docker image it is top-level.
 try:
     from src.storage.mongodb_client import MongoDBClient
     from src.dashboard.pages.historical_analysis import render as render_historical_analysis
@@ -75,6 +76,7 @@ def load_context() -> DashboardContext:
         year_range = context.client.get_year_range()
         if year_range is not None:
             context.first_year, context.last_year = year_range
+    # Any failure is stored and shown by show_page as a warning.
     except Exception as exc:  # Keep the app usable while MongoDB is starting or empty.
         context.connection_error = str(exc)
     return context
@@ -102,18 +104,22 @@ def show_page(title: str, render: Callable[[Any, dict[str, Any]], None], name: s
 
 
 def historical_page() -> None:
+    """Render the Historical Analysis page."""
     show_page(PAGE_TITLES[0], render_historical_analysis, "historical analysis")
 
 
 def temperature_page() -> None:
+    """Render the Temperature Analysis page."""
     show_page(PAGE_TITLES[1], render_temperature_analysis, "temperature analysis")
 
 
 def correlation_page() -> None:
+    """Render the Correlation Analysis page."""
     show_page(PAGE_TITLES[2], render_correlation_analysis, "correlation analysis")
 
 
 def realtime_page() -> None:
+    """Render the Real-Time Monitoring page."""
     show_page(PAGE_TITLES[3], render_realtime_monitoring, "real-time monitoring")
 
 
@@ -155,6 +161,7 @@ def render_sidebar_filters(context: DashboardContext) -> None:
 
 
 def main() -> None:
+    """Configure the page, load the shared filter context and run the selected page."""
     st.set_page_config(
         page_title="Clouded Apollo Analytics",
         page_icon="🦋",

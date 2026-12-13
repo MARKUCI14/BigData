@@ -20,6 +20,7 @@ MISSING_TEMPERATURES = {"", "nan", "na", "null"}
 
 
 def parse_args() -> argparse.Namespace:
+    """Read the command-line options (input CSV, Bronze output directory, --dry-run)."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--input", type=Path, default=DEFAULT_SOURCE, help="Source CSV path")
     parser.add_argument("--output", type=Path, default=DEFAULT_DESTINATION, help="Bronze output directory")
@@ -114,6 +115,7 @@ def ingest_temperatures(
 
 
 def main() -> None:
+    """Run the temperature ingestion in its own Spark session."""
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     args = parse_args()
     spark = SparkSession.builder.appName("Ingest Copernicus temperatures to Bronze").getOrCreate()

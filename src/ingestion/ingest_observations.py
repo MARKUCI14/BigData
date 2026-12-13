@@ -19,6 +19,7 @@ ISO_DATE_PREFIX = r"^\d{4}-\d{2}-\d{2}([T ].*)?$"
 
 
 def parse_args() -> argparse.Namespace:
+    """Read the command-line options (input CSV, Bronze output directory, --dry-run)."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--input", type=Path, default=DEFAULT_SOURCE, help="Source CSV path")
     parser.add_argument("--output", type=Path, default=DEFAULT_DESTINATION, help="Bronze output directory")
@@ -82,6 +83,7 @@ def ingest_observations(
 
 
 def main() -> None:
+    """Run the observation ingestion in its own Spark session."""
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     args = parse_args()
     spark = SparkSession.builder.appName("Ingest iNaturalist observations to Bronze").getOrCreate()

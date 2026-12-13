@@ -15,6 +15,7 @@ from pyspark.sql import SparkSession
 
 
 def main():
+    """Write a small CSV and Parquet round trip through Spark and print the Spark version, master and results."""
     # Create Spark session
     spark = SparkSession.builder.appName("TestSparkJob").getOrCreate()
 

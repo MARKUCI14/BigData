@@ -30,11 +30,13 @@ EVENT_SCHEMA = StructType(
 
 
 def _chunks(values: list[Any], size: int):
+    """Yield consecutive slices of the list with at most size items each."""
     for start in range(0, len(values), size):
         yield values[start : start + size]
 
 
 def _as_utc_datetime(value: date | datetime | None) -> datetime | None:
+    """Return a timezone-aware UTC datetime; a naive datetime is taken as UTC and a date becomes midnight UTC."""
     if value is None:
         return None
     if isinstance(value, datetime):
