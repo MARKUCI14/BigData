@@ -98,6 +98,17 @@ This builds a Python 3.11 + Java 17 image, starts a separate MongoDB on port 270
 
 The temperature ingestion and Silver steps are covered by `tests/test_ingest_temperatures.py` and `tests/test_bronze_to_silver_temperatures.py`.
 
+### The integration test
+
+`tests/test_integration.py` runs the real batch orchestrator (`run_pipeline(spark, "all")`) on a small slice of the real data and checks every layer: raw CSV, Bronze, Silver, Gold and MongoDB.
+
+- **Input:** `tests/fixtures/observations_sample.csv` (8 observations) and `tests/fixtures/temperatures_sample.csv` (3 counties, 48 months). Five observations spell Brașov as "Brasov", so the county alias mapping is exercised. `tests/fixtures/README.md` explains where the rows come from and how to regenerate them.
+- **Isolation:** every Bronze, Silver and Gold path is redirected to a temporary directory, and the MongoDB stage writes to a throwaway database named `bigdata_integration_<random>` on the test MongoDB. Your real `data/` folder and the real `bigdata` database are never touched.
+- **Expected values:** the test computes the expected counts, temperatures, categories and anomalies in plain Python from the same CSV files, without Spark, and compares them with the Parquet files and the MongoDB documents.
+- **Clean-up:** the temporary directory and the throwaway database are removed at the end, even when a test fails, and the test asserts that both are gone.
+- **Run it:** `docker compose -f docker-compose.test.yml run --rm tests tests/test_integration.py`. It takes about 20 seconds.
+- **Missing MongoDB:** when `MONGO_TEST_URI` is set (the Docker test runner sets it) and MongoDB cannot be reached, the test fails. Without `MONGO_TEST_URI`, MongoDB tests are skipped, so a plain `pytest` run on a laptop without Docker still works.
+
 ## 6. Stop and reset
 
 | Goal | Command |
