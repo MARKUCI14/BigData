@@ -9,7 +9,7 @@ This documentation defines the Clouded Apollo analytics platform, explains how i
 | [Runbook](runbook.md) | Starting, checking, reloading, streaming, testing, resetting, and troubleshooting the local platform |
 | [System architecture](architecture/system-overview.md) | Components, data flows, and the known gap between the target stream and current code |
 | [Data model](data-model.md) | Historical records, Kafka events, analytical outputs, and MongoDB collections |
-| [Architecture diagrams](architecture-diagram.md) | End-to-end, streaming, batch-stage, Docker Compose and serving-store diagrams |
+| [Architecture diagrams](architecture-diagram.md) | Canonical end-to-end and streaming diagrams (also embedded in the README) with technology labels, plus batch-stage, Docker Compose and serving-store diagrams |
 | [Data dictionary](data-dictionary.md) | Field definitions across Bronze, Silver, and Gold, the analytics metadata and the streaming dead-letter records |
 | [Data notes](data-notes.md) | How the correlations, trends and seasonal patterns are computed, and what they can and cannot show |
 | [MongoDB schema](mongodb-schema.md) | Serving collections, document fields, writers, and indexes |

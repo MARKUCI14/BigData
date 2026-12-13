@@ -1,72 +1,152 @@
 # Architecture Diagrams
 
-The diagrams show the repository's implemented data paths. Historical temperature data is handled in the batch pipeline. Kafka currently carries Clouded Apollo observations, not weather events.
+These diagrams show the data paths that the repository implements. Historical temperature data goes through the batch pipeline. Kafka carries Clouded Apollo observation events, replayed from the historical CSV or generated synthetically; it does not carry weather events. The proposal's weather stream is a known gap (see [Architecture.md](../Architecture.md#known-limitations)), and the proposal's target architecture is drawn in the [system overview](architecture/system-overview.md#target-architecture).
+
+The dashboard reads only MongoDB. Gold Parquet reaches the dashboard through the batch loader.
 
 ## End-to-end architecture
 
+Colour shows the kind of component, as in the legend. Every component names its technology, and the Parquet layers show where the files are written under `data/`.
+
 ```mermaid
-flowchart LR
-  subgraph Sources[Source data]
-    OBS[iNaturalist observation CSV]
-    TEMP[Copernicus monthly county temperature CSV]
-    REPLAY[Observation replay or synthetic generator]
+flowchart TB
+  subgraph BATCH["Historical batch path"]
+    direction TB
+    OBS["SOURCE · iNaturalist observations<br/>CSV · data/raw"]
+    TEMP["SOURCE · Copernicus county temperatures<br/>CSV · data/raw"]
+    ING_OBS["INGESTION · ingest_observations.py<br/>Python · PySpark 3.5.3"]
+    ING_TEMP["INGESTION · ingest_temperatures.py<br/>Python · PySpark 3.5.3"]
+    BRONZE[("BRONZE · data/bronze<br/>Parquet · source-aligned")]
+    SB1["SPARK BATCH 3.5.3<br/>bronze_to_silver_*.py<br/>cleaning, county names, unpivot"]
+    SILVER[("SILVER · data/silver<br/>Parquet · validated, standardized")]
+    SB2["SPARK BATCH 3.5.3<br/>silver_to_gold.py, compute_correlations.py<br/>joins, counts, Pearson r"]
+    GOLD[("GOLD · data/gold<br/>Parquet · county-month statistics,<br/>correlations, trends")]
+    LOADER["LOADER · load_to_mongodb.py<br/>Python · PyMongo 4.10"]
+    OBS -- "CSV" --> ING_OBS
+    TEMP -- "CSV" --> ING_TEMP
+    ING_OBS --> BRONZE
+    ING_TEMP --> BRONZE
+    BRONZE --> SB1 --> SILVER --> SB2 --> GOLD
+    SILVER -- "observations" --> LOADER
+    GOLD -- "statistics" --> LOADER
   end
 
-  subgraph Batch[Historical batch path]
-    INGEST[Python and PySpark ingestion]
-    BRONZE[(Bronze Parquet)]
-    SILVER_JOB[PySpark validation, standardization, temperature unpivot]
-    SILVER[(Silver Parquet)]
-    GOLD_JOB[PySpark join, counts, trends, seasonal and correlation analytics]
-    GOLD[(Gold Parquet)]
-    MONGO_LOAD[Python MongoDB batch loader]
-    OBS --> INGEST
-    TEMP --> INGEST
-    INGEST --> BRONZE --> SILVER_JOB --> SILVER --> GOLD_JOB --> GOLD --> MONGO_LOAD
+  subgraph STREAM["Streaming path"]
+    direction TB
+    SIM["SOURCE · Streaming simulator<br/>CSV replay or synthetic events"]
+    PROD["INGESTION · observation_producer.py<br/>Python · kafka-python"]
+    KAFKA["KAFKA · Apache Kafka 7.6.0<br/>topic butterfly-observations"]
+    SS["SPARK STREAMING 3.5.3<br/>stream_processor.py<br/>10 s micro-batches"]
+    DEAD[("DEAD LETTERS<br/>data/bronze/dead_letters<br/>Parquet · rejected events")]
+    SIM -- "events" --> PROD
+    PROD -- "JSON, key = county" --> KAFKA
+    KAFKA -- "subscribe" --> SS
+    SS -- "rejected" --> DEAD
   end
 
-  subgraph Stream[Streaming observation path]
-    PRODUCER[Python Kafka producer]
-    KAFKA[Apache Kafka<br/>butterfly-observations]
-    SPARK_STREAM[Spark Structured Streaming<br/>validation and micro-batch aggregation]
-    DEAD[Dead-letter Parquet]
-    REPLAY --> PRODUCER --> KAFKA --> SPARK_STREAM
-    SPARK_STREAM --> DEAD
+  subgraph MONGO["MongoDB 7.0 · database bigdata"]
+    direction LR
+    C_OBS[("observations")]
+    C_MON[("monthly_<br/>statistics")]
+    C_COR[("correlations")]
+    C_RT[("realtime_<br/>statistics")]
   end
 
-  subgraph Serving[Serving and visualization]
-    MONGO[(MongoDB<br/>observations, monthly_statistics,<br/>correlations, realtime_statistics)]
-    DASH[Streamlit and Plotly dashboard]
-  end
+  DASH["DASHBOARD · Streamlit + Plotly<br/>Historical · Temperature · Correlation · Real-Time<br/>read-only PyMongo client"]
 
-  MONGO_LOAD --> MONGO
-  SPARK_STREAM --> MONGO
-  MONGO --> DASH
-  GOLD --> DASH
+  LOADER -- "bulk upsert" --> C_OBS
+  LOADER -- "bulk upsert" --> C_MON
+  LOADER -- "bulk upsert" --> C_COR
+  SS -- "upsert" --> C_OBS
+  SS -- "county counts" --> C_RT
+  C_MON -. "temperature lookup" .-> SS
+
+  C_OBS --> DASH
+  C_MON --> DASH
+  C_COR --> DASH
+  C_RT -- "polling" --> DASH
+
+  subgraph KEY["Legend"]
+    direction LR
+    K1["Data source"] ~~~ K2["Python script"] ~~~ K3["Apache Kafka"] ~~~ K4["Apache Spark"] ~~~ K5["Parquet layer"] ~~~ K9["MongoDB"] ~~~ K10["Dashboard"]
+  end
+  DASH ~~~ KEY
+
+  classDef source fill:#fff4d6,stroke:#b7791f,color:#1a1a1a;
+  classDef python fill:#e3f2fd,stroke:#1565c0,color:#1a1a1a;
+  classDef kafka fill:#e0f7fa,stroke:#00838f,color:#1a1a1a;
+  classDef spark fill:#fde7f3,stroke:#ad1457,color:#1a1a1a;
+  classDef bronze fill:#f5d9c0,stroke:#a0522d,color:#1a1a1a;
+  classDef silver fill:#e6e9ee,stroke:#6b7280,color:#1a1a1a;
+  classDef gold fill:#fff2b3,stroke:#b8860b,color:#1a1a1a;
+  classDef dead fill:#fde2e2,stroke:#c0392b,color:#1a1a1a;
+  classDef mongo fill:#dcedc8,stroke:#558b2f,color:#1a1a1a;
+  classDef ui fill:#ede7f6,stroke:#5e35b1,color:#1a1a1a;
+  classDef frame fill:#fafafa,stroke:#9e9e9e,color:#333333;
+  class OBS,TEMP,SIM,K1 source;
+  class ING_OBS,ING_TEMP,PROD,LOADER,K2 python;
+  class KAFKA,K3 kafka;
+  class SB1,SB2,SS,K4 spark;
+  class BRONZE bronze;
+  class SILVER silver;
+  class GOLD,K5 gold;
+  class DEAD dead;
+  class C_OBS,C_MON,C_COR,C_RT,K9 mongo;
+  class DASH,K10 ui;
+  class BATCH,STREAM,MONGO,KEY frame;
 ```
+
+Reading the diagram from the top: the data sources are the three boxes marked SOURCE, the ingestion layer is the INGESTION boxes (Python scripts that write Bronze Parquet or publish to Kafka), the medallion layers are BRONZE, SILVER and GOLD, Spark processing is the SPARK boxes (batch and streaming), then MongoDB and the dashboard. In the legend, "Parquet layer" stands for the Bronze, Silver, Gold and dead-letter boxes, whose colours differ so the layers can be told apart.
+
+The two paths meet in MongoDB. The batch path fills `observations` (`source = "batch"`), `monthly_statistics` and `correlations`. The streaming path adds `observations` (`source = "stream"`) and fills `realtime_statistics`. The dashed arrow is the one read inside the streaming path: each new event gets the monthly mean temperature of its county and month from `monthly_statistics`.
 
 ## Streaming flow
 
-```mermaid
-flowchart LR
-  SOURCE[Observation CSV replay or synthetic events]
-  PRODUCER[Python producer<br/>JSON event, county key]
-  TOPIC[Kafka topic<br/>butterfly-observations]
-  CONSUMER[Spark Structured Streaming<br/>schema validation and county normalization]
-  VALID{Valid observation?}
-  DEAD[Dead-letter Parquet<br/>reason, raw event, Kafka offset]
-  MONGO_OBS[(MongoDB observations<br/>idempotent upsert)]
-  AGG[Realtime county aggregation<br/>counts and recent events]
-  MONGO_STATS[(MongoDB realtime_statistics)]
-  DASH[Streamlit Real-Time Monitoring<br/>periodic MongoDB polling]
+The stream carries one event per sighting. Spark validates each micro-batch, writes rejected messages to the dead-letter path, upserts accepted observations and updates the per-county statistics that the Real-Time Monitoring page polls.
 
-  SOURCE --> PRODUCER --> TOPIC --> CONSUMER --> VALID
-  VALID -- no --> DEAD
-  VALID -- yes --> MONGO_OBS
-  VALID -- yes --> AGG --> MONGO_STATS
+```mermaid
+flowchart TB
+  SOURCE["Streaming simulator<br/>replay of data/raw observations<br/>or synthetic events"]
+  PRODUCER["Producer · observation_producer.py<br/>Python · kafka-python"]
+  TOPIC["Apache Kafka 7.6.0<br/>topic butterfly-observations<br/>3 partitions · key = county"]
+  SPARK["Spark Structured Streaming 3.5.3 · stream_processor.py<br/>JSON parse, schema and range checks,<br/>county standardization · 10 s micro-batches"]
+  VALID{"Valid<br/>observation?"}
+  DEAD[("Dead-letter Parquet<br/>topic, partition, offset,<br/>raw value, reason")]
+  UPSERT["Upsert by observation_id<br/>Spark MongoDB connector 10.4"]
+  AGG["update_realtime_statistics · realtime_aggregator.py<br/>PyMongo · counts, 1-minute windows, recent events"]
+  MONGO_OBS[("MongoDB 7.0<br/>observations")]
+  MONGO_RT[("MongoDB 7.0<br/>realtime_statistics")]
+  MONGO_MON[("MongoDB 7.0<br/>monthly_statistics")]
+  DASH["Streamlit + Plotly<br/>Real-Time Monitoring page<br/>polls every 5 to 60 s"]
+
+  SOURCE -- "events" --> PRODUCER
+  PRODUCER -- "JSON message" --> TOPIC
+  TOPIC -- "subscribe" --> SPARK
+  SPARK --> VALID
+  VALID -- "no" --> DEAD
+  VALID -- "yes" --> UPSERT --> MONGO_OBS
+  VALID -- "yes" --> AGG --> MONGO_RT
+  MONGO_MON -. "temperature of the county-month" .-> AGG
   MONGO_OBS --> DASH
-  MONGO_STATS --> DASH
+  MONGO_RT --> DASH
+
+  classDef source fill:#fff4d6,stroke:#b7791f,color:#1a1a1a;
+  classDef python fill:#e3f2fd,stroke:#1565c0,color:#1a1a1a;
+  classDef kafka fill:#e0f7fa,stroke:#00838f,color:#1a1a1a;
+  classDef spark fill:#fde7f3,stroke:#ad1457,color:#1a1a1a;
+  classDef dead fill:#fde2e2,stroke:#c0392b,color:#1a1a1a;
+  classDef mongo fill:#dcedc8,stroke:#558b2f,color:#1a1a1a;
+  classDef ui fill:#ede7f6,stroke:#5e35b1,color:#1a1a1a;
+  class SOURCE source;
+  class PRODUCER,AGG python;
+  class TOPIC kafka;
+  class SPARK,UPSERT,VALID spark;
+  class DEAD dead;
+  class MONGO_OBS,MONGO_RT,MONGO_MON mongo;
+  class DASH ui;
 ```
+
+Spark keeps its progress in a checkpoint directory (`data/checkpoints/streaming`), so a restarted job continues from the last committed micro-batch, and a replayed observation is counted once.
 
 ## Batch pipeline in detail
 

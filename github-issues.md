@@ -983,7 +983,7 @@ Create a detailed, visually clear architecture diagram using Mermaid that illust
 
 #### Acceptance Criteria
 
-- [ ] Create `docs/architecture-diagram.md` containing a Mermaid flowchart that shows:
+- [x] Create `docs/architecture-diagram.md` containing a Mermaid flowchart that shows:
   1. Data sources (iNaturalist CSV, Copernicus CSV, Streaming simulator)
   2. Ingestion layer (Python scripts → Kafka / Bronze Parquet)
   3. Data Lake medallion layers (Bronze → Silver → Gold)
@@ -991,11 +991,11 @@ Create a detailed, visually clear architecture diagram using Mermaid that illust
   5. MongoDB collections
   6. Streamlit dashboard
   7. Technology labels on each component
-- [ ] Create a second diagram showing the streaming data flow specifically:
+- [x] Create a second diagram showing the streaming data flow specifically:
   ```
   Producer → Kafka → Spark Streaming → MongoDB → Streamlit
   ```
-- [ ] Include the diagram(s) in the main `README.md`
+- [x] Include the diagram(s) in the main `README.md`
 
 ---
 

@@ -95,6 +95,7 @@ This builds a Python 3.11 + Java 17 image, starts a separate MongoDB on port 270
 | `tests/test_silver_to_gold.py` | Observation counts per county-month, the left join with temperatures, anomalies and the temperature categories at their boundaries. |
 | `tests/test_correlations.py` | Pearson r against known values, undefined results for constant or tiny samples, and the p-value against the Student t distribution from n = 3 to very large samples. |
 | `tests/test_mongodb_client.py` | The type each query method returns, the filters, empty results, pooling and retries. |
+| `tests/test_architecture_diagrams.py` | The README embeds the same two diagrams as `docs/architecture-diagram.md`, every required component is drawn with its technology, and the dashboard is shown reading only MongoDB. |
 
 The temperature ingestion and Silver steps are covered by `tests/test_ingest_temperatures.py` and `tests/test_bronze_to_silver_temperatures.py`.
 
