@@ -8,7 +8,7 @@ Reported observations are a measure of recorded sightings, not a direct estimate
 
 ## Target architecture
 
-The supplied proposal diagram is preserved at [architecture_final.jpeg](../assets/architecture_final.jpeg). The Mermaid diagram below expresses its main data flows and marks the event topic that currently exists in the repository.
+The supplied proposal diagram is preserved at [architecture_final.jpeg](../assets/architecture_final.jpeg). The Mermaid diagram below expresses the proposal's *target* flows, including the planned weather input, and marks the event topic that currently exists in the repository. It is not the implemented system: the implemented flows, with technology labels, are in the [architecture diagrams](../architecture-diagram.md). In the implemented system the dashboard reads only MongoDB.
 
 ```mermaid
 flowchart TB
@@ -75,7 +75,7 @@ The diagram shows the intended architecture and marks the Kafka topic name curre
 4. Aggregate butterfly observations and temperatures by county and month.
 5. Calculate descriptive trends, seasonal patterns, and temperature-observation correlations.
 6. Persist analytical outputs as Gold Parquet and load the serving datasets to MongoDB.
-7. Query MongoDB and Gold outputs from the dashboard.
+7. Query MongoDB from the dashboard; it does not read the Parquet files.
 
 ### Near-real-time flow
 
