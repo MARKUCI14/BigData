@@ -1,0 +1,8 @@
+# Keep LF endings so files mounted into Linux containers work when checked out on Windows.
+* text=auto
+*.sh text eol=lf
+*.py text eol=lf
+*.js text eol=lf
+*.conf text eol=lf
+*.yml text eol=lf
+Dockerfile text eol=lf

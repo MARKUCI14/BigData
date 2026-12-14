@@ -1,0 +1,2 @@
+
+"""Streamlit analytical dashboard application."""

@@ -1,0 +1,56 @@
+name: Tests
+
+on:
+  push:
+    branches: [main, develop, test, "feature/**"]
+  pull_request:
+    branches: [main, develop, test]
+
+jobs:
+  pytest:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    services:
+      mongodb:
+        image: mongo:7.0
+        ports:
+          - 27018:27017
+        options: >-
+          --health-cmd "mongosh --quiet --eval 'db.adminCommand({ping: 1})'"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    env:
+      MONGO_TEST_URI: mongodb://localhost:27018
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: requirements*.txt
+      - name: Install dependencies
+        run: pip install -r requirements-dev.txt
+      - name: Run unit and MongoDB integration tests
+        run: python -m pytest -v
+
+  spark-runtime-imports:
+    # The Spark image runs the batch and streaming code on Python 3.8, which the
+    # main job (Python 3.11) does not exercise.
+    runs-on: ubuntu-22.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.8"
+      - name: Install the Spark image's Python dependencies
+        run: pip install pyspark==3.5.3 pymongo==4.10.1
+      - name: Import every module that runs in the Spark image
+        run: >-
+          python -c "import src.processing.run_batch_pipeline, src.streaming.stream_processor,
+          src.storage.load_to_mongodb, scripts.seed_mongodb"
